@@ -106,6 +106,7 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <label>Шагнал</label><input id="gvp" maxlength="120" placeholder="86 diamond">
 <label>Дуусах хугацаа (заавал биш)</label><input id="gve" type="datetime-local">
 <label>Оролцох хэлбэр</label><select id="gvm"><option value="open">Хүн бүр оролцоно (promo code шаардахгүй)</option><option value="promo">Зөвхөн promo code-оор оролцоно</option></select>
+<div id="gvpw" style="display:none"><label>Аль promo code-оор оролцохыг сонгоно уу (олныг сонгож болно)</label><div class="bk" id="gvpl"></div></div>
 <div id="gverr" style="color:#d6336c;margin-bottom:8px"></div>
 <button class="b" id="gvb">Giveaway үүсгэх</button></div>
 <div id="gvl"></div></div>
@@ -242,7 +243,13 @@ function checkPromo(c){c=normP(c);if(!c)return Promise.resolve(null);return getD
 window.__promo=checkPromo;
 function chk(vid,a,b){return getDoc(doc(db,"giveaways",vid,"entries",a)).then(function(s){if(s.exists())return true;return getDoc(doc(db,"giveaways",vid,"entries",a+"_"+b)).then(function(s2){return s2.exists()})}).catch(function(){return false})}
 var pms=[],up=null;
-function drawPm(){var g=$("pml");if(!g)return;g.textContent="";if(!admin)return;
+function drawGvP(){var w=$("gvpw"),l=$("gvpl");if(!w||!l)return;var on=admin&&$("gvm").value==="promo";w.style.display=on?"block":"none";if(!on)return;
+var ck={};[].forEach.call(l.querySelectorAll("input"),function(c){if(c.checked)ck[c.value]=1});l.textContent="";
+var A=pms.filter(function(x){return x.active!==false});
+if(!A.length){l.textContent="Идэвхтэй promo code алга. Эхлээд #promo-code хуудсанд promo code үүсгэнэ үү.";return}
+A.forEach(function(x){var lb=document.createElement("label");lb.style.cssText="display:flex;gap:8px;align-items:center;margin:2px 0";var c=document.createElement("input");c.type="checkbox";c.value=x.id;c.style.cssText="width:auto;margin:0";c.checked=!!ck[x.id];lb.appendChild(c);lb.appendChild(document.createTextNode(x.id+(x.percent>0?" (−"+x.percent+"%)":" (giveaway)")));l.appendChild(lb)})}
+$("gvm").onchange=drawGvP;
+function drawPm(){drawGvP();var g=$("pml");if(!g)return;g.textContent="";if(!admin)return;
 if(!pms.length){g.textContent="Promo code алга.";return}
 pms.forEach(function(p){var d=el("div","","a");d.style.marginBottom="12px";
 d.appendChild(el("h3","🏷 "+p.id));
@@ -275,13 +282,13 @@ var myE={};try{myE=JSON.parse(localStorage.getItem("gvE")||"{}")||{}}catch(x){my
 var gvs=[];
 function gvErr(d,m){var e=d.querySelector(".ge");if(e)e.textContent=m}
 function adm(){return admin}
-function drawGv(){var g=$("gvl");g.textContent="";$("gvadm").style.display=adm()?"block":"none";
+function drawGv(){var g=$("gvl");g.textContent="";$("gvadm").style.display=adm()?"block":"none";drawGvP();
 if(!gvs.length){g.textContent="Одоогоор giveaway алга.";return}
 gvs.forEach(function(v){var d=el("div","","a");d.style.marginBottom="12px";
 var open=v.status==="open"&&!(v.endsAt&&v.endsAt<Date.now());
 d.appendChild(el("h3","🎁 "+v.title));d.appendChild(el("p","Шагнал: "+v.prize));
 if(v.endsAt)d.appendChild(el("p","Дуусах: "+new Date(v.endsAt).toLocaleString()));
-d.appendChild(el("p",open?"🟢 Нээлттэй":"🔴 Хаагдсан"));if(v.mode==="promo")d.appendChild(el("p","🏷 Зөвхөн promo code-оор оролцоно"));
+d.appendChild(el("p",open?"🟢 Нээлттэй":"🔴 Хаагдсан"));if(v.mode==="promo"){d.appendChild(el("p","🏷 Зөвхөн promo code-оор оролцоно"));if(adm()&&v.promos&&v.promos.length)d.appendChild(el("p","Зөвшөөрөгдсөн код: "+v.promos.join(", ")))}
 if(v.winnerName)d.appendChild(el("p","🏆 Ялагч: "+v.winnerName));
 if(myE[v.id]){d.appendChild(el("p","✅ Та энэ giveaway-д бүртгүүлсэн байна"))}
 else if(open){var nm=document.createElement("input");nm.placeholder="Нэр / nickname";nm.maxLength=40;
@@ -298,6 +305,7 @@ if(pm&&!pn){er.textContent="Энэ giveaway-д promo code заавал оруу�
 er.textContent="";bt.disabled=true;
 (pn?checkPromo(pn):Promise.resolve(null)).then(function(r){
 if(pn&&!r){bt.disabled=false;er.textContent="Promo code буруу эсвэл хүчингүй байна";return}
+if(pm&&Array.isArray(v.promos)&&v.promos.length&&v.promos.indexOf(r.code)<0){bt.disabled=false;er.textContent="Энэ promo code энэ giveaway-д оролцох эрхгүй байна";return}
 return chk(v.id,a,b).then(function(ex){
 if(ex){bt.disabled=false;er.textContent="Энэ Game ID аль хэдийн бүртгүүлсэн байна. Дахин оролцох боломжгүй.";return}
 return setDoc(doc(db,"giveaways",v.id,"entries",a),{name:n,gameId:a,zoneId:b,promo:r?r.code:"",t:serverTimestamp()}).then(function(){
@@ -328,8 +336,9 @@ g.appendChild(d)})}
 onSnapshot(query(collection(db,"giveaways"),orderBy("t","desc"),limit(30)),function(s){gvs=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawGv()},function(){$("gvl").textContent="Giveaway ачаалж чадсангүй"});
 $("gvb").onclick=function(){if(!adm())return;var t=$("gvt").value.trim(),p=$("gvp").value.trim(),e=$("gve").value,m=$("gverr");
 if(!t||!p){m.textContent="Гарчиг болон шагналаа оруулна уу";return}
+var pl=[];if($("gvm").value==="promo"){[].forEach.call($("gvpl").querySelectorAll("input:checked"),function(c){pl.push(c.value)});if(!pl.length){m.textContent="Ядаж нэг promo code сонгоно уу";return}}
 var ends=e?new Date(e).getTime():null;$("gvb").disabled=true;m.textContent="";
-addDoc(collection(db,"giveaways"),{title:t,prize:p,endsAt:ends,status:"open",mode:$("gvm").value==="promo"?"promo":"open",t:serverTimestamp()}).then(function(){$("gvt").value="";$("gvp").value="";$("gve").value="";$("gvb").disabled=false}).catch(function(){$("gvb").disabled=false;m.textContent="Үүсгэж чадсангүй (админаар нэвтэрсэн эсэхээ шалгана уу)"})};
+addDoc(collection(db,"giveaways"),{title:t,prize:p,endsAt:ends,status:"open",mode:$("gvm").value==="promo"?"promo":"open",promos:pl,t:serverTimestamp()}).then(function(){$("gvt").value="";$("gvp").value="";$("gve").value="";[].forEach.call($("gvpl").querySelectorAll("input"),function(c){c.checked=false});$("gvb").disabled=false}).catch(function(){$("gvb").disabled=false;m.textContent="Үүсгэж чадсангүй (админаар нэвтэрсэн эсэхээ шалгана уу)"})};
 var mms=[],mmImg=null;
 function cropSq(f,s){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var m=Math.min(i.width,i.height),sx=(i.width-m)/2,sy=(i.height-m)/2,c=document.createElement("canvas");c.width=c.height=s;var cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,s,s);cx.drawImage(i,sx,sy,m,m,0,0,s,s);res(c.toDataURL("image/jpeg",.82))};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
 $("mmf").onchange=function(e){var f=e.target.files[0];mmImg=null;$("mmpv").style.display="none";if(!f)return;
