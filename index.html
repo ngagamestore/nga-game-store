@@ -119,7 +119,7 @@ var t="Захиалга "+OC+"\nDiamond: "+p[0]+"\nДүн: "+fmt(p[1])+"\nGame I
 document.getElementById("msg").value=t;
 var out=document.getElementById("out"),ot=document.getElementById("ot"),gm=document.getElementById("gm"),mk=document.getElementById("mk");
 gm.href="mailto:"+MAIL+"?subject="+encodeURIComponent("Захиалга "+OC)+"&body="+encodeURIComponent(t);
-function fail(){ot.textContent="⚠️ Автоматаар илгээж чадсангүй. Доорх товчоор Gmail-ээр илгээж, баримтын screenshot-оо хавсаргана уу.";gm.style.display="inline-block";out.style.display="block";mk.disabled=false}
+function fail(e){if(e)console.error(e);ot.textContent="⚠️ Автоматаар илгээж чадсангүй"+(e&&(e.code||e.message)?" ("+(e.code||e.message)+")":"")+". Доорх товчоор Gmail-ээр илгээж, баримтын screenshot-оо хавсаргана уу.";gm.style.display="inline-block";out.style.display="block";mk.disabled=false}
 if(!window.__sendOrder){fail();return}
 mk.disabled=true;gm.style.display="none";
 window.__sendOrder({code:OC,diamond:p[0],price:p[1],gameId:g,zoneId:z,file:file}).then(function(){
@@ -180,7 +180,7 @@ uo=onSnapshot(query(collection(db,"orders"),orderBy("t","desc"),limit(100)),func
 /* EmailJS: Service ID, Template ID, Public Key-ээ энд бичнэ (хоосон бол имэйл илгээхгүй) */
 var EJS={service:"service_8yxuc8q",template:"template_43byldm",key:"c_Ls3TdfNn-e3N6Hl"};
 function notify(o){if(!EJS.service||!EJS.template||!EJS.key)return;
-try{fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:EJS.service,template_id:EJS.template,user_id:EJS.key,template_params:{code:o.code,diamond:String(o.diamond),price:fmt(o.price),game_id:o.gameId,zone_id:o.zoneId,admin_link:location.origin+location.pathname+"#admin"}})}).catch(function(){})}catch(e){}}
+try{fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:EJS.service,template_id:EJS.template,user_id:EJS.key,template_params:{email:"ngagamestore69@gmail.com",to_email:"ngagamestore69@gmail.com",name:"NGA Game Store",time:new Date().toLocaleString(),message:"Шинэ захиалга",code:o.code,diamond:String(o.diamond),price:fmt(o.price),game_id:o.gameId,zone_id:o.zoneId,admin_link:location.origin+location.pathname+"#admin"}})}).catch(function(){})}catch(e){}}
 window.__sendOrder=function(o){return shrink(o.file,1100).then(function(u){return addDoc(collection(db,"orders"),{code:o.code,diamond:o.diamond,price:o.price,gameId:o.gameId,zoneId:o.zoneId,image:u,status:"new",t:serverTimestamp()})}).then(function(r){notify(o);return r})};
 var un=null;
 function subs(){if(un)un();
