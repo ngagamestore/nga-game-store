@@ -90,6 +90,8 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <div class="f" id="mmadm" style="display:none;margin-bottom:14px"><b style="display:block;margin-bottom:8px">Mid man нэмэх (зөвхөн админ)</b>
 <label>Нэр</label><input id="mmn" maxlength="60" placeholder="Mid man-ы нэр">
 <label>Холбоо барих (Facebook линк, утас гэх мэт — заавал)</label><input id="mmc" maxlength="150" placeholder="https://facebook.com/...">
+<label>Зураг (заавал биш · том зургийг автоматаар дөрвөлжин болгож тайрна)</label><input type="file" id="mmf" accept="image/*">
+<img id="mmpv" alt="" style="display:none;width:72px;height:72px;object-fit:cover;border-radius:12px;margin-bottom:10px">
 <label>Хугацаа</label><select id="mmd"><option value="1">1 month</option><option value="6">6 months</option><option value="0">Unlimited</option></select>
 <div id="mmerr" style="color:#d6336c;margin-bottom:8px"></div>
 <button class="b" id="mmb">Mid man нэмэх</button></div>
@@ -258,18 +260,28 @@ $("gvb").onclick=function(){if(!adm())return;var t=$("gvt").value.trim(),p=$("gv
 if(!t||!p){m.textContent="Гарчиг болон шагналаа оруулна уу";return}
 var ends=e?new Date(e).getTime():null;$("gvb").disabled=true;m.textContent="";
 addDoc(collection(db,"giveaways"),{title:t,prize:p,endsAt:ends,status:"open",t:serverTimestamp()}).then(function(){$("gvt").value="";$("gvp").value="";$("gve").value="";$("gvb").disabled=false}).catch(function(){$("gvb").disabled=false;m.textContent="Үүсгэж чадсангүй (админаар нэвтэрсэн эсэхээ шалгана уу)"})};
-var mms=[];
+var mms=[],mmImg=null;
+function cropSq(f,s){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var m=Math.min(i.width,i.height),sx=(i.width-m)/2,sy=(i.height-m)/2,c=document.createElement("canvas");c.width=c.height=s;var cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,s,s);cx.drawImage(i,sx,sy,m,m,0,0,s,s);res(c.toDataURL("image/jpeg",.82))};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+$("mmf").onchange=function(e){var f=e.target.files[0];mmImg=null;$("mmpv").style.display="none";if(!f)return;
+cropSq(f,160).then(function(u){mmImg=u;$("mmpv").src=u;$("mmpv").style.display="block"}).catch(function(){$("mmerr").textContent="Зургийг уншиж чадсангүй"})};
 function mmDur(v){return v.endsAt?"⏳ Дуусах: "+new Date(v.endsAt).toLocaleDateString():"♾️ Unlimited"}
 function mmExt(v,m){var e=null;if(m){var b=new Date(Math.max(Date.now(),v.endsAt||0));b.setMonth(b.getMonth()+m);e=b.getTime()}updateDoc(doc(db,"midmen",v.id),{endsAt:e})}
 function drawMm(){var g=$("mml");if(!g)return;g.textContent="";$("mmadm").style.display=adm()?"block":"none";
 if(adm())mms.forEach(function(v){if(v.endsAt&&v.endsAt<Date.now())deleteDoc(doc(db,"midmen",v.id))});
 var L=mms.filter(function(v){return !(v.endsAt&&v.endsAt<Date.now())});
 if(!L.length){g.textContent="Одоогоор mid man алга.";return}
-L.forEach(function(v){var d=el("div","","a");d.style.marginBottom="12px";var ex=v.endsAt&&v.endsAt<Date.now();
-d.appendChild(el("h3","🤝 "+v.name));
-if(v.contact){if(/^https?:\/\//.test(v.contact)){var l=el("a","Холбогдох","b");l.href=v.contact;l.target="_blank";l.rel="noopener noreferrer";l.style.marginTop="6px";d.appendChild(l)}else d.appendChild(el("p","Холбоо барих: "+v.contact))}
-d.appendChild(el("p",ex?"🔴 Хугацаа дууссан (зөвхөн админд харагдана)":mmDur(v)));
-if(adm()){[["+1 month",1],["+6 months",6],["Unlimited",0]].forEach(function(o){var q=el("button",o[0],"b");q.style.cssText="margin:8px 6px 0 0;background:#2b8a3e";q.onclick=function(){mmExt(v,o[1])};d.appendChild(q)});var x=el("button","Хасах","b");x.style.cssText="margin-top:8px;background:#d6336c";x.onclick=function(){if(confirm("Энэ mid man-ыг хасах уу?"))deleteDoc(doc(db,"midmen",v.id))};d.appendChild(x)}
+L.forEach(function(v){var d=el("div","","a");d.style.cssText="margin-bottom:12px;display:flex;gap:12px;align-items:flex-start";var ex=v.endsAt&&v.endsAt<Date.now();
+var ph;if(/^data:image\/jpeg;base64,/.test(v.image||"")){ph=document.createElement("img");ph.src=v.image;ph.alt=v.name;ph.style.cssText="flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--bg)"}
+else{ph=el("div","🤝");ph.style.cssText="flex:none;width:64px;height:64px;border-radius:12px;background:var(--bg);text-align:center;line-height:64px;font-size:1.6rem"}
+d.appendChild(ph);var body=el("div");body.style.cssText="flex:1;min-width:0";d.appendChild(body);
+body.appendChild(el("h3",v.name));
+if(v.contact){if(/^https?:\/\//.test(v.contact)){var l=el("a","Холбогдох","b");l.href=v.contact;l.target="_blank";l.rel="noopener noreferrer";l.style.marginTop="6px";body.appendChild(l)}else body.appendChild(el("p","Холбоо барих: "+v.contact))}
+if(adm()){body.appendChild(el("p",ex?"🔴 Хугацаа дууссан (зөвхөн админд харагдана)":mmDur(v)));
+[["+1 month",1],["+6 months",6],["Unlimited",0]].forEach(function(o){var q=el("button",o[0],"b");q.style.cssText="margin:8px 6px 0 0;background:#2b8a3e";q.onclick=function(){mmExt(v,o[1])};body.appendChild(q)});
+var pf=document.createElement("input");pf.type="file";pf.accept="image/*";pf.style.display="none";
+pf.onchange=function(){var f=pf.files[0];if(!f)return;cropSq(f,160).then(function(u){return updateDoc(doc(db,"midmen",v.id),{image:u})}).catch(function(){alert("Зураг оруулж чадсангүй")})};
+var pb=el("button","🖼 Зураг","b");pb.style.cssText="margin:8px 6px 0 0;background:#0b7285";pb.onclick=function(){pf.click()};body.appendChild(pf);body.appendChild(pb);
+var x=el("button","Хасах","b");x.style.cssText="margin-top:8px;background:#d6336c";x.onclick=function(){if(confirm("Энэ mid man-ыг хасах уу?"))deleteDoc(doc(db,"midmen",v.id))};body.appendChild(x)}
 g.appendChild(d)})}
 onSnapshot(query(collection(db,"midmen"),orderBy("t","desc"),limit(50)),function(s){mms=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawMm()},function(){$("mml").textContent="Mid man ачаалж чадсангүй"});
 $("mmb").onclick=function(){if(!adm())return;var n=$("mmn").value.trim(),c=$("mmc").value.trim(),m=Number($("mmd").value),e=$("mmerr");
@@ -277,7 +289,7 @@ if(!n){e.textContent="Нэрийг оруулна уу";return}
 if(!c){e.textContent="Холбоо барих линк эсвэл утсаа заавал оруулна уу";return}
 var ends=null;if(m){var dt=new Date();dt.setMonth(dt.getMonth()+m);ends=dt.getTime()}
 $("mmb").disabled=true;e.textContent="";
-addDoc(collection(db,"midmen"),{name:n,contact:c,endsAt:ends,t:serverTimestamp()}).then(function(){$("mmn").value="";$("mmc").value="";$("mmd").value="1";$("mmb").disabled=false}).catch(function(er){$("mmb").disabled=false;e.textContent="Нэмж чадсангүй: "+((er&&er.code)||"")+" (Firestore rules-д midmen зөвшөөрсөн эсэхээ шалгана уу)"})};
+addDoc(collection(db,"midmen"),{name:n,contact:c,image:mmImg||"",endsAt:ends,t:serverTimestamp()}).then(function(){$("mmn").value="";$("mmc").value="";$("mmf").value="";mmImg=null;$("mmpv").style.display="none";$("mmd").value="1";$("mmb").disabled=false}).catch(function(er){$("mmb").disabled=false;e.textContent="Нэмж чадсангүй: "+((er&&er.code)||"")+" (Firestore rules-д midmen зөвшөөрсөн эсэхээ шалгана уу)"})};
 /* EmailJS: Service ID, Template ID, Public Key-ээ энд бичнэ (хоосон бол имэйл илгээхгүй) */
 var EJS={service:"service_8yxuc8q",template:"template_43byldm",key:"c_Ls3TdfNn-e3N6Hl"};
 function notify(o){if(!EJS.service||!EJS.template||!EJS.key)return;
