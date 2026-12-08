@@ -189,7 +189,8 @@ uo=onSnapshot(query(collection(db,"orders"),orderBy("t","desc"),limit(100)),func
 var myE={};try{myE=JSON.parse(localStorage.getItem("gvE")||"{}")||{}}catch(x){myE={}}
 var gvs=[];
 function gvErr(d,m){var e=d.querySelector(".ge");if(e)e.textContent=m}
-function drawGv(){var g=$("gvl");g.textContent="";$("gvadm").style.display=admin?"block":"none";
+function adm(){return admin&&location.hash==="#admin"}
+function drawGv(){var g=$("gvl");g.textContent="";$("gvadm").style.display=adm()?"block":"none";
 if(!gvs.length){g.textContent="Одоогоор giveaway алга.";return}
 gvs.forEach(function(v){var d=el("div","","a");d.style.marginBottom="12px";
 var open=v.status==="open"&&!(v.endsAt&&v.endsAt<Date.now());
@@ -212,7 +213,7 @@ setDoc(doc(db,"giveaways",v.id,"entries",a+"_"+b),{name:n,gameId:a,zoneId:b,t:se
 myE[v.id]=1;try{localStorage.setItem("gvE",JSON.stringify(myE))}catch(x){}drawGv()
 }).catch(function(){bt.disabled=false;er.textContent="Бүртгүүлж чадсангүй. Энэ Game ID аль хэдийн бүртгүүлсэн эсвэл giveaway хаагдсан байж магадгүй."})};
 d.appendChild(nm);d.appendChild(gi);d.appendChild(zi);d.appendChild(er);d.appendChild(bt)}
-if(admin){var box=el("div","");box.style.marginTop="10px";
+if(adm()){var box=el("div","");box.style.marginTop="10px";
 var b1=el("button","👥 Оролцогчид","b");b1.style.cssText="margin:6px 8px 0 0";
 b1.onclick=function(){getDocs(collection(db,"giveaways",v.id,"entries")).then(function(s){box.textContent="";
 box.appendChild(el("p","Нийт оролцогч: "+s.size));
@@ -227,14 +228,15 @@ return updateDoc(doc(db,"giveaways",v.id),{winnerName:w.name,status:"closed"}).t
 box.textContent="";box.appendChild(el("p","🏆 Ялагч: "+w.name+" · Game ID "+w.gameId+" · Zone ID "+w.zoneId))})
 }).catch(function(){box.textContent="Алдаа гарлаа"})};
 var b3=el("button",v.status==="open"?"🔒 Хаах":"🔓 Дахин нээх","b");b3.style.cssText="margin:6px 8px 0 0;background:#e8590c";
-b3.onclick=function(){updateDoc(doc(db,"giveaways",v.id),{status:v.status==="open"?"closed":"open"})};
+b3.onclick=function(){updateDoc(doc(db,"giveaways",v.id),v.status==="open"?{status:"closed"}:{status:"open",winnerName:""})};
 var b4=el("button","Устгах","b");b4.style.cssText="margin-top:6px;background:#d6336c";
 b4.onclick=function(){if(!confirm("Giveaway болон оролцогчдыг устгах уу?"))return;
 getDocs(collection(db,"giveaways",v.id,"entries")).then(function(s){return Promise.all(s.docs.map(function(x){return deleteDoc(x.ref)}))}).then(function(){return deleteDoc(doc(db,"giveaways",v.id))}).catch(function(){box.textContent="Устгаж чадсангүй"})};
 d.appendChild(b1);d.appendChild(b2);d.appendChild(b3);d.appendChild(b4);d.appendChild(box)}
 g.appendChild(d)})}
 onSnapshot(query(collection(db,"giveaways"),orderBy("t","desc"),limit(30)),function(s){gvs=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawGv()},function(){$("gvl").textContent="Giveaway ачаалж чадсангүй"});
-$("gvb").onclick=function(){if(!admin)return;var t=$("gvt").value.trim(),p=$("gvp").value.trim(),e=$("gve").value,m=$("gverr");
+window.addEventListener("hashchange",drawGv);
+$("gvb").onclick=function(){if(!adm())return;var t=$("gvt").value.trim(),p=$("gvp").value.trim(),e=$("gve").value,m=$("gverr");
 if(!t||!p){m.textContent="Гарчиг болон шагналаа оруулна уу";return}
 var ends=e?new Date(e).getTime():null;$("gvb").disabled=true;m.textContent="";
 addDoc(collection(db,"giveaways"),{title:t,prize:p,endsAt:ends,status:"open",t:serverTimestamp()}).then(function(){$("gvt").value="";$("gvp").value="";$("gve").value="";$("gvb").disabled=false}).catch(function(){$("gvb").disabled=false;m.textContent="Үүсгэж чадсангүй (админаар нэвтэрсэн эсэхээ шалгана уу)"})};
