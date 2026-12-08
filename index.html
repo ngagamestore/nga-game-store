@@ -170,7 +170,7 @@ if(/^https?:\/\//.test(a.link)){var l=el("a","Асуух","b");l.href=a.link;l.t
 if(admin){if(a.approved!==true){var ok=el("button","Зөвшөөрөх","b");ok.style.cssText="margin:10px 8px 0 0;background:#2b8a3e";ok.onclick=function(){updateDoc(doc(db,"accounts",a.id),{approved:true})};d.appendChild(ok)}
 var x=el("button","Устгах","b");x.style.cssText="margin:10px 0 0 8px;background:#d6336c";x.onclick=function(){if(confirm("Устгах уу?"))deleteDoc(doc(db,"accounts",a.id))};d.appendChild(x)}
 g.appendChild(d)})}
-function shrink(f,m){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,(m||700)/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);var q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}res(u)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+function shrink(f,m){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,(m||700)/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);var cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);cx.drawImage(i,0,0,c.width,c.height);var q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}res(u)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
 $("pf").onchange=function(e){var f=e.target.files[0];img=null;$("ppv").style.display="none";if(!f)return;
 shrink(f).then(function(u){img=u;$("ppv").src=u;$("ppv").style.display="block"}).catch(function(){$("pe").textContent="Зургийг уншиж чадсангүй"})};
 if(CFG.apiKey==="YOUR_API_KEY"){$("fbnote").style.display="block";$("ps").disabled=true}
@@ -183,7 +183,7 @@ ords.forEach(function(o){var d=el("div","","a");d.style.marginBottom="12px";var 
 d.appendChild(el("h3","#"+o.code+(done?" ✅ Дууссан":" 🆕 Шинэ")));
 d.appendChild(el("p","Diamond: "+o.diamond+" · "+fmt(o.price)));
 d.appendChild(el("p","Game ID: "+o.gameId+" · Zone ID: "+o.zoneId));
-if(/^data:image\/jpeg;base64,/.test(o.image)){var im=document.createElement("img");im.src=o.image;im.alt="Баримт";im.style.cssText="max-width:100%;max-height:420px;border-radius:10px;margin-top:6px";d.appendChild(im)}
+if(/^data:image\/jpeg;base64,/.test(o.image)){var im=document.createElement("img");im.src=o.image;im.alt="Баримт";im.style.cssText="display:block;max-width:100%;max-height:420px;border-radius:10px;margin-top:6px";d.appendChild(im)}
 if(!done){var ok=el("button","Дууссан гэж тэмдэглэх","b");ok.style.cssText="margin:10px 8px 0 0;background:#2b8a3e";ok.onclick=function(){updateDoc(doc(db,"orders",o.id),{status:"done"})};d.appendChild(ok)}
 var x=el("button","Устгах","b");x.style.cssText="margin-top:10px;background:#d6336c";x.onclick=function(){if(confirm("Захиалгыг устгах уу?"))deleteDoc(doc(db,"orders",o.id))};d.appendChild(x);
 g.appendChild(d)})}
