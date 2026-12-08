@@ -34,12 +34,14 @@ header{position:relative}
 #mn.o{display:block}
 #mn button{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--bd);color:var(--tx);padding:14px;font:inherit;text-align:left;cursor:pointer}
 .sec{display:none}.sec.on{display:block}
+body.lg .sec:not(#s-login),body.wt .sec,body.lg #mb,body.wt #mb,body.lg footer,body.wt footer{display:none!important}
+body.lg #s-login{display:block!important}
 footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 </style>
 </head>
 <body>
 <header><button id="mb" aria-label="Цэс">☰</button>
-<div id="mn"><button data-k="account">🎮 Account зар</button><button data-k="diamond">💎 Diamond цэнэглэх</button><button data-k="mid">🤝 Mid man (зуучлал)</button><button data-k="giveaway">🎁 Giveaway</button></div><h1>💎 NGA Game Store</h1><p>Mobile Legends diamond — хурдан, найдвартай · Account худалдаа</p></header>
+<div id="mn"><button data-k="account">🎮 Account зар</button><button data-k="diamond">💎 Diamond цэнэглэх</button><button data-k="mid">🤝 Mid man (зуучлал)</button><button data-k="giveaway">🎁 Giveaway</button><button data-k="logout" id="mlo" style="display:none">🚪 Админ гарах</button></div><h1>💎 NGA Game Store</h1><p>Mobile Legends diamond — хурдан, найдвартай · Account худалдаа</p></header>
 <div class="w">
 <div class="sec on" id="s-diamond"><h2>1. Diamond сонгох</h2>
 <div class="g" id="pk"></div>
@@ -75,8 +77,6 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <div id="pe" style="color:#d6336c;margin-bottom:8px"></div>
 <button class="b" id="ps">Пост хийх</button></div>
 <div class="g" id="ac" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div>
-<p id="admp" style="text-align:center;display:none"><a href="#admin" id="adm" style="color:var(--mu);font-size:.85rem">Админ нэвтрэх</a></p>
-<div class="f" id="al" style="display:none"><input id="ae" type="email" placeholder="Админ имэйл"><input id="ap" type="password" placeholder="Нууц үг"><button class="b" id="ab">Нэвтрэх</button><div id="aerr" style="color:#d6336c"></div></div>
 <div id="ordbox" style="display:none"><h2>Захиалгууд</h2><div id="ord"></div></div></div>
 <div class="sec" id="s-mid"><h2>Mid man (зуучлал)</h2>
 <div class="f"><p style="margin-top:0">Account худалдах, худалдан авахдаа хоёр талыг хамгаалах зуучлал. Та бидэнтэй холбогдож нууцлалын нөхцөлөө тодорхойлно.</p>
@@ -93,6 +93,7 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <button class="b" id="gvb">Giveaway үүсгэх</button></div>
 <div id="gvl"></div></div>
 
+<div class="sec" id="s-login"><h2>🔐 Админ нэвтрэх</h2><div class="f" id="al"><input id="ae" type="email" placeholder="Админ имэйл"><input id="ap" type="password" placeholder="Нууц үг"><button class="b" id="ab">Нэвтрэх</button><div id="aerr" style="color:#d6336c"></div></div></div>
 <div class="sec on" id="s-how"><h2>Хэрхэн захиалах вэ?</h2>
 <div class="f">1) Diamond сонгоно · 2) Game ID, Zone ID оруулна · 3) Банкаар шилжүүлж, гүйлгээний утгад захиалгын кодыг бичнэ · 4) Баримтын screenshot оруулаад "Захиалга үүсгэх" товч дарахад захиалга шууд манай дэлгүүрт очно.</div></div>
 </div>
@@ -138,13 +139,14 @@ OC=String(Math.floor(Date.now()/1000)%1000000).padStart(6,"0");document.getEleme
 }).catch(fail)};
 function show(k){["diamond","account","mid","giveaway"].forEach(function(x){document.getElementById("s-"+x).classList.toggle("on",x===k)});
 document.getElementById("s-how").classList.toggle("on",k==="diamond");document.getElementById("mn").classList.remove("o");window.scrollTo(0,0)}
-[].forEach.call(document.querySelectorAll("#mn button"),function(b){b.onclick=function(){show(b.getAttribute("data-k"))}});
+[].forEach.call(document.querySelectorAll("#mn button"),function(b){b.onclick=function(){var k=b.getAttribute("data-k");if(k==="logout"){document.getElementById("mn").classList.remove("o");if(window.__logout)window.__logout();return}show(k)}});
 document.getElementById("mb").onclick=function(e){e.stopPropagation();document.getElementById("mn").classList.toggle("o")};
 document.addEventListener("click",function(){document.getElementById("mn").classList.remove("o")});
 document.getElementById("pt").onclick=function(){var b=document.getElementById("pbox"),o=b.style.display==="none";b.style.display=o?"block":"none";if(o)b.scrollIntoView({behavior:"smooth",block:"start"})};
-function hashAdmin(){var on=location.hash==="#admin";document.getElementById("admp").style.display=on?"block":"none";if(on){show("account");document.getElementById("al").style.display="block"}else{document.getElementById("al").style.display="none"}}
-window.addEventListener("hashchange",hashAdmin);hashAdmin();
-setTimeout(function(){if(!window.__fb){var n=document.getElementById("fbnote");n.textContent="Firebase ачаалагдсангүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу (Ctrl+F5).";n.style.display="block";document.getElementById("ps").disabled=true}},6000);
+window.__ar=false;window.__admin=false;
+function view(){var h=location.hash==="#admin",lg=h&&window.__ar&&!window.__admin,wt=h&&!window.__ar,b=document.body.classList;b.toggle("lg",lg);b.toggle("wt",wt);document.getElementById("mlo").style.display=window.__admin?"block":"none"}
+window.view=view;window.addEventListener("hashchange",view);view();
+setTimeout(function(){if(!window.__fb){var n=document.getElementById("fbnote");n.textContent="Firebase ачаалагдсангүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу (Ctrl+F5).";n.style.display="block";document.getElementById("ps").disabled=true;window.__ar=true;view()}},6000);
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -189,7 +191,7 @@ uo=onSnapshot(query(collection(db,"orders"),orderBy("t","desc"),limit(100)),func
 var myE={};try{myE=JSON.parse(localStorage.getItem("gvE")||"{}")||{}}catch(x){myE={}}
 var gvs=[];
 function gvErr(d,m){var e=d.querySelector(".ge");if(e)e.textContent=m}
-function adm(){return admin&&location.hash==="#admin"}
+function adm(){return admin}
 function drawGv(){var g=$("gvl");g.textContent="";$("gvadm").style.display=adm()?"block":"none";
 if(!gvs.length){g.textContent="Одоогоор giveaway алга.";return}
 gvs.forEach(function(v){var d=el("div","","a");d.style.marginBottom="12px";
@@ -235,7 +237,6 @@ getDocs(collection(db,"giveaways",v.id,"entries")).then(function(s){return Promi
 d.appendChild(b1);d.appendChild(b2);d.appendChild(b3);d.appendChild(b4);d.appendChild(box)}
 g.appendChild(d)})}
 onSnapshot(query(collection(db,"giveaways"),orderBy("t","desc"),limit(30)),function(s){gvs=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawGv()},function(){$("gvl").textContent="Giveaway ачаалж чадсангүй"});
-window.addEventListener("hashchange",drawGv);
 $("gvb").onclick=function(){if(!adm())return;var t=$("gvt").value.trim(),p=$("gvp").value.trim(),e=$("gve").value,m=$("gverr");
 if(!t||!p){m.textContent="Гарчиг болон шагналаа оруулна уу";return}
 var ends=e?new Date(e).getTime():null;$("gvb").disabled=true;m.textContent="";
@@ -249,7 +250,7 @@ var un=null;
 function subs(){if(un)un();
 var q=admin?query(collection(db,"accounts"),orderBy("t","desc"),limit(100)):query(collection(db,"accounts"),where("approved","==",true),limit(100));
 un=onSnapshot(q,function(s){list=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){$("fbnote").textContent="Жагсаалтыг ачаалж чадсангүй.";$("fbnote").style.display="block"})}
-onAuthStateChanged(au,function(u){admin=!!u&&u.email==="ngagamestore69@gmail.com";$("adm").textContent=admin?"Админ гарах":"Админ нэвтрэх";if(admin)$("al").style.display="none";subs();subOrd();drawGv()});
+onAuthStateChanged(au,function(u){admin=!!u&&u.email==="ngagamestore69@gmail.com";window.__admin=admin;window.__ar=true;view();subs();subOrd();drawGv()});
 $("ps").onclick=function(){var c=$("pc").value.trim(),r=$("pr").value.trim(),p=Number($("pp").value.replace(/[^0-9]/g,"")),l=$("pl").value.trim(),e=$("pe");
 if(!c||!r||!p||!l||!img){e.textContent="Бүх талбарыг бөглөж, зураг оруулна уу";return}
 if(!/^https?:\/\//.test(l)){e.textContent="Холбогдох хаяг https:// гэж эхэлсэн линк байх ёстой";return}
@@ -259,8 +260,9 @@ $("ps").disabled=true;e.textContent="";
 addDoc(collection(db,"accounts"),{collection:c,rank:r,price:p,link:l,image:img,approved:false,t:serverTimestamp()}).then(function(){
 try{localStorage.setItem("lastPost",String(Date.now()))}catch(x){}
 ["pc","pr","pp","pl","pf"].forEach(function(i){$(i).value=""});img=null;$("ppv").style.display="none";e.style.color="#2b8a3e";e.textContent="✅ Пост хүлээн авлаа. Админ шалгаж зөвшөөрсний дараа сайтад харагдана."}).catch(function(){e.style.color="#d6336c";e.textContent="Пост хийж чадсангүй. Дахин оролдоно уу."}).then(function(){$("ps").disabled=false})};
-$("adm").onclick=function(ev){ev.preventDefault();if(admin){signOut(au)}else{$("al").style.display="block"}};
-$("ab").onclick=function(){signInWithEmailAndPassword(au,$("ae").value.trim(),$("ap").value).then(function(){$("al").style.display="none";$("aerr").textContent=""}).catch(function(){$("aerr").textContent="Имэйл эсвэл нууц үг буруу"})};
+$("ap").onkeydown=function(e){if(e.key==="Enter")$("ab").click()};
+window.__logout=function(){history.replaceState(null,"",location.pathname+location.search);signOut(au).then(function(){show("diamond");view()})};
+$("ab").onclick=function(){signInWithEmailAndPassword(au,$("ae").value.trim(),$("ap").value).then(function(){$("aerr").textContent="";$("ap").value="";show("diamond");view()}).catch(function(){$("aerr").textContent="Имэйл эсвэл нууц үг буруу"})};
 }
 </script>
 </body>
