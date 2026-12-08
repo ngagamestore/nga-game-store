@@ -64,16 +64,17 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 
 </div><div class="sec" id="s-account"><h2>Account зарна</h2>
 <div id="fbnote" class="f" style="display:none;margin-bottom:12px">Firebase тохиргоо хийгдээгүй байна. index.html дотор FIREBASE_CONFIG-оо бөглөнө үү.</div>
-<div class="g" id="ac" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div>
-<div class="f" style="margin-top:14px"><b>Өөрийн account-аа зарах</b>
-<label>Collection (skin, баатрын цуглуулга)</label><input id="pc" maxlength="200" placeholder="40 skin, Collector...">
-<label>Rank</label><input id="pr" maxlength="60" placeholder="Mythical Immortal">
+<button class="b" id="pt" style="width:100%;margin-bottom:14px">➕ Пост оруулах</button>
+<div class="f" id="pbox" style="margin-bottom:14px;display:none"><b style="display:block;margin-bottom:8px">Өөрийн account-аа зарах</b>
+<label>Collection</label><select id="pc"><option value="">Сонгох...</option><option>10 хүртэл skin</option><option>11–30 skin</option><option>31–60 skin</option><option>61+ skin</option><option>Collector skin байгаа</option><option>Limited / Starlight skin байгаа</option></select>
+<label>High rank</label><select id="pr"><option value="">Сонгох...</option><option>Warrior</option><option>Elite</option><option>Master</option><option>Grandmaster</option><option>Epic</option><option>Legend</option><option>Mythic</option><option>Mythical Honor</option><option>Mythical Glory</option><option>Mythical Immortal</option></select>
 <label>Үнэ (₮)</label><input id="pp" inputmode="numeric" placeholder="350000">
 <label>Зураг</label><input type="file" id="pf" accept="image/*">
 <img id="ppv" alt="Зураг" style="display:none;max-width:100%;max-height:200px;border-radius:10px;margin-bottom:10px">
 <label>Холбогдох хаяг (Facebook, Telegram гэх мэт линк, https://...)</label><input id="pl" maxlength="300" placeholder="https://m.me/...">
 <div id="pe" style="color:#d6336c;margin-bottom:8px"></div>
 <button class="b" id="ps">Пост хийх</button></div>
+<div class="g" id="ac" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div>
 <p style="text-align:center"><a href="#" id="adm" style="color:var(--mu);font-size:.85rem">Админ нэвтрэх</a></p>
 <div class="f" id="al" style="display:none"><input id="ae" type="email" placeholder="Админ имэйл"><input id="ap" type="password" placeholder="Нууц үг"><button class="b" id="ab">Нэвтрэх</button><div id="aerr" style="color:#d6336c"></div></div></div>
 <div class="sec" id="s-mid"><h2>Mid man (зуучлал)</h2>
@@ -122,6 +123,8 @@ document.getElementById("s-how").classList.toggle("on",k==="diamond");document.g
 [].forEach.call(document.querySelectorAll("#mn button"),function(b){b.onclick=function(){show(b.getAttribute("data-k"))}});
 document.getElementById("mb").onclick=function(e){e.stopPropagation();document.getElementById("mn").classList.toggle("o")};
 document.addEventListener("click",function(){document.getElementById("mn").classList.remove("o")});
+document.getElementById("pt").onclick=function(){var b=document.getElementById("pbox"),o=b.style.display==="none";b.style.display=o?"block":"none";if(o)b.scrollIntoView({behavior:"smooth",block:"start"})};
+setTimeout(function(){if(!window.__fb){var n=document.getElementById("fbnote");n.textContent="Firebase ачаалагдсангүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу (Ctrl+F5).";n.style.display="block";document.getElementById("ps").disabled=true}},6000);
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -130,6 +133,7 @@ import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "htt
 /* FIREBASE_CONFIG: Firebase console > Project settings > Your apps > Web app-аас хуулна */
 var CFG={apiKey:"AIzaSyDHozfodfF6zGNcsv1DWRoF29dVeVtVbvE",authDomain:"nga-game-store.firebaseapp.com",projectId:"nga-game-store",appId:"1:671477526830:web:4cbe2113f081f35e58cabf"};
 var $=function(i){return document.getElementById(i)};
+window.__fb=1;
 var admin=false,list=[],img=null,db,au;
 function el(t,x,c){var e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e}
 function draw(){var g=$("ac");g.textContent="";
