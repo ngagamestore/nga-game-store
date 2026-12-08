@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <div id="er" style="color:#d6336c;margin-bottom:8px"></div>
 <button class="b" id="mk">Захиалга үүсгэх</button>
 <div id="out" style="display:none;margin-top:12px">
-<p><b>✅ Захиалга үүслээ.</b> Доорх товчоор Gmail-ээр илгээж, баримтын screenshot-оо имэйлдээ хавсаргана уу.</p>
+<p id="ot"></p>
 <textarea id="msg" rows="7" readonly></textarea>
 <a class="b" id="gm" href="#" style="background:var(--ac)">Gmail-ээр илгээх</a>
 </div></div>
@@ -75,8 +75,9 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <div id="pe" style="color:#d6336c;margin-bottom:8px"></div>
 <button class="b" id="ps">Пост хийх</button></div>
 <div class="g" id="ac" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div>
-<p style="text-align:center"><a href="#" id="adm" style="color:var(--mu);font-size:.85rem">Админ нэвтрэх</a></p>
-<div class="f" id="al" style="display:none"><input id="ae" type="email" placeholder="Админ имэйл"><input id="ap" type="password" placeholder="Нууц үг"><button class="b" id="ab">Нэвтрэх</button><div id="aerr" style="color:#d6336c"></div></div></div>
+<p id="admp" style="text-align:center;display:none"><a href="#admin" id="adm" style="color:var(--mu);font-size:.85rem">Админ нэвтрэх</a></p>
+<div class="f" id="al" style="display:none"><input id="ae" type="email" placeholder="Админ имэйл"><input id="ap" type="password" placeholder="Нууц үг"><button class="b" id="ab">Нэвтрэх</button><div id="aerr" style="color:#d6336c"></div></div>
+<div id="ordbox" style="display:none"><h2>Захиалгууд</h2><div id="ord"></div></div></div>
 <div class="sec" id="s-mid"><h2>Mid man (зуучлал)</h2>
 <div class="f"><p style="margin-top:0">Account худалдах, худалдан авахдаа хоёр талыг хамгаалах зуучлал. Та бидэнтэй холбогдож нууцлалын нөхцөлөө тодорхойлно.</p>
 <ol><li>Та имэйлээр зуучлал хүсэх хүсэлт илгээнэ.</li><li>Бид аккаунтын мэдээллийг шалгаж, хоёр талтай товлодог үнэтэй харилцаж тохирно.</li><li>Төлбөр болон account-ыг бидний дамжуулан хоёр талд хүргэнэ.</li></ol>
@@ -116,14 +117,24 @@ err("");
 var p=PK[sel];
 var t="Захиалга "+OC+"\nDiamond: "+p[0]+"\nДүн: "+fmt(p[1])+"\nGame ID: "+g+"\nZone ID: "+z+"\nТөлбөр: банкны шилжүүлэг (баримт хавсаргасан)";
 document.getElementById("msg").value=t;
-document.getElementById("gm").href="mailto:"+MAIL+"?subject="+encodeURIComponent("Захиалга "+OC)+"&body="+encodeURIComponent(t);
-document.getElementById("out").style.display="block"};
+var out=document.getElementById("out"),ot=document.getElementById("ot"),gm=document.getElementById("gm"),mk=document.getElementById("mk");
+gm.href="mailto:"+MAIL+"?subject="+encodeURIComponent("Захиалга "+OC)+"&body="+encodeURIComponent(t);
+function fail(){ot.textContent="⚠️ Автоматаар илгээж чадсангүй. Доорх товчоор Gmail-ээр илгээж, баримтын screenshot-оо хавсаргана уу.";gm.style.display="inline-block";out.style.display="block";mk.disabled=false}
+if(!window.__sendOrder){fail();return}
+mk.disabled=true;gm.style.display="none";
+window.__sendOrder({code:OC,diamond:p[0],price:p[1],gameId:g,zoneId:z,file:file}).then(function(){
+ot.textContent="✅ Захиалга амжилттай илгээгдлээ. Захиалгын код: "+OC+". Бид шилжүүлгийг шалгаад diamond-ыг оруулна.";out.style.display="block";mk.disabled=false;
+file=null;document.getElementById("fl").value="";document.getElementById("pv").style.display="none";document.getElementById("ok").checked=false;
+OC=String(Math.floor(Date.now()/1000)%1000000).padStart(6,"0");document.getElementById("oc").textContent=OC
+}).catch(fail)};
 function show(k){["diamond","account","mid"].forEach(function(x){document.getElementById("s-"+x).classList.toggle("on",x===k)});
 document.getElementById("s-how").classList.toggle("on",k==="diamond");document.getElementById("mn").classList.remove("o");window.scrollTo(0,0)}
 [].forEach.call(document.querySelectorAll("#mn button"),function(b){b.onclick=function(){show(b.getAttribute("data-k"))}});
 document.getElementById("mb").onclick=function(e){e.stopPropagation();document.getElementById("mn").classList.toggle("o")};
 document.addEventListener("click",function(){document.getElementById("mn").classList.remove("o")});
 document.getElementById("pt").onclick=function(){var b=document.getElementById("pbox"),o=b.style.display==="none";b.style.display=o?"block":"none";if(o)b.scrollIntoView({behavior:"smooth",block:"start"})};
+function hashAdmin(){var on=location.hash==="#admin";document.getElementById("admp").style.display=on?"block":"none";if(on){show("account");document.getElementById("al").style.display="block"}else{document.getElementById("al").style.display="none"}}
+window.addEventListener("hashchange",hashAdmin);hashAdmin();
 setTimeout(function(){if(!window.__fb){var n=document.getElementById("fbnote");n.textContent="Firebase ачаалагдсангүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу (Ctrl+F5).";n.style.display="block";document.getElementById("ps").disabled=true}},6000);
 </script>
 <script type="module">
@@ -147,17 +158,35 @@ if(/^https?:\/\//.test(a.link)){var l=el("a","Асуух","b");l.href=a.link;l.t
 if(admin){if(a.approved!==true){var ok=el("button","Зөвшөөрөх","b");ok.style.cssText="margin:10px 8px 0 0;background:#2b8a3e";ok.onclick=function(){updateDoc(doc(db,"accounts",a.id),{approved:true})};d.appendChild(ok)}
 var x=el("button","Устгах","b");x.style.cssText="margin:10px 0 0 8px;background:#d6336c";x.onclick=function(){if(confirm("Устгах уу?"))deleteDoc(doc(db,"accounts",a.id))};d.appendChild(x)}
 g.appendChild(d)})}
-function shrink(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);var q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}res(u)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+function shrink(f,m){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,(m||700)/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);var q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}res(u)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
 $("pf").onchange=function(e){var f=e.target.files[0];img=null;$("ppv").style.display="none";if(!f)return;
 shrink(f).then(function(u){img=u;$("ppv").src=u;$("ppv").style.display="block"}).catch(function(){$("pe").textContent="Зургийг уншиж чадсангүй"})};
 if(CFG.apiKey==="YOUR_API_KEY"){$("fbnote").style.display="block";$("ps").disabled=true}
 else{
 db=getFirestore(initializeApp(CFG));au=getAuth();
+var uo=null,ords=[];
+function drawOrd(){var g=$("ord");g.textContent="";$("ordbox").style.display=admin?"block":"none";if(!admin)return;
+if(!ords.length){g.textContent="Захиалга алга.";return}
+ords.forEach(function(o){var d=el("div","","a");d.style.marginBottom="12px";var done=o.status==="done";if(!done)d.style.borderColor="#e8590c";
+d.appendChild(el("h3","#"+o.code+(done?" ✅ Дууссан":" 🆕 Шинэ")));
+d.appendChild(el("p","Diamond: "+o.diamond+" · "+fmt(o.price)));
+d.appendChild(el("p","Game ID: "+o.gameId+" · Zone ID: "+o.zoneId));
+if(/^data:image\/jpeg;base64,/.test(o.image)){var im=document.createElement("img");im.src=o.image;im.alt="Баримт";im.style.cssText="max-width:100%;max-height:420px;border-radius:10px;margin-top:6px";d.appendChild(im)}
+if(!done){var ok=el("button","Дууссан гэж тэмдэглэх","b");ok.style.cssText="margin:10px 8px 0 0;background:#2b8a3e";ok.onclick=function(){updateDoc(doc(db,"orders",o.id),{status:"done"})};d.appendChild(ok)}
+var x=el("button","Устгах","b");x.style.cssText="margin-top:10px;background:#d6336c";x.onclick=function(){if(confirm("Захиалгыг устгах уу?"))deleteDoc(doc(db,"orders",o.id))};d.appendChild(x);
+g.appendChild(d)})}
+function subOrd(){if(uo){uo();uo=null}if(!admin){ords=[];drawOrd();return}
+uo=onSnapshot(query(collection(db,"orders"),orderBy("t","desc"),limit(100)),function(s){ords=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawOrd()},function(){$("ord").textContent="Захиалгуудыг ачаалж чадсангүй"})}
+/* EmailJS: Service ID, Template ID, Public Key-ээ энд бичнэ (хоосон бол имэйл илгээхгүй) */
+var EJS={service:"",template:"",key:""};
+function notify(o){if(!EJS.service||!EJS.template||!EJS.key)return;
+try{fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:EJS.service,template_id:EJS.template,user_id:EJS.key,template_params:{code:o.code,diamond:String(o.diamond),price:fmt(o.price),game_id:o.gameId,zone_id:o.zoneId,admin_link:location.origin+location.pathname+"#admin"}})}).catch(function(){})}catch(e){}}
+window.__sendOrder=function(o){return shrink(o.file,1100).then(function(u){return addDoc(collection(db,"orders"),{code:o.code,diamond:o.diamond,price:o.price,gameId:o.gameId,zoneId:o.zoneId,image:u,status:"new",t:serverTimestamp()})}).then(function(r){notify(o);return r})};
 var un=null;
 function subs(){if(un)un();
 var q=admin?query(collection(db,"accounts"),orderBy("t","desc"),limit(100)):query(collection(db,"accounts"),where("approved","==",true),limit(100));
 un=onSnapshot(q,function(s){list=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){$("fbnote").textContent="Жагсаалтыг ачаалж чадсангүй.";$("fbnote").style.display="block"})}
-onAuthStateChanged(au,function(u){admin=!!u&&u.email==="ngagamestore69@gmail.com";$("adm").textContent=admin?"Админ гарах":"Админ нэвтрэх";subs()});
+onAuthStateChanged(au,function(u){admin=!!u&&u.email==="ngagamestore69@gmail.com";$("adm").textContent=admin?"Админ гарах":"Админ нэвтрэх";if(admin)$("al").style.display="none";subs();subOrd()});
 $("ps").onclick=function(){var c=$("pc").value.trim(),r=$("pr").value.trim(),p=Number($("pp").value.replace(/[^0-9]/g,"")),l=$("pl").value.trim(),e=$("pe");
 if(!c||!r||!p||!l||!img){e.textContent="Бүх талбарыг бөглөж, зураг оруулна уу";return}
 if(!/^https?:\/\//.test(l)){e.textContent="Холбогдох хаяг https:// гэж эхэлсэн линк байх ёстой";return}
