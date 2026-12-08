@@ -125,7 +125,7 @@ document.addEventListener("click",function(){document.getElementById("mn").class
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,addDoc,deleteDoc,doc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,addDoc,deleteDoc,updateDoc,doc,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 /* FIREBASE_CONFIG: Firebase console > Project settings > Your apps > Web app-аас хуулна */
 var CFG={apiKey:"AIzaSyDHozfodfF6zGNcsv1DWRoF29dVeVtVbvE",authDomain:"nga-game-store.firebaseapp.com",projectId:"nga-game-store",appId:"1:671477526830:web:4cbe2113f081f35e58cabf"};
@@ -133,12 +133,15 @@ var $=function(i){return document.getElementById(i)};
 var admin=false,list=[],img=null,db,au;
 function el(t,x,c){var e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e}
 function draw(){var g=$("ac");g.textContent="";
-if(!list.length){g.textContent="Одоогоор зарагдаж буй account алга.";return}
-list.forEach(function(a){var d=el("div","","a");
+var L=list.slice().sort(function(a,b){return ((b.t&&b.t.seconds)||9e9)-((a.t&&a.t.seconds)||9e9)}).filter(function(a){return a.approved===true||admin});
+if(!L.length){g.textContent="Одоогоор зарагдаж буй account алга.";return}
+L.forEach(function(a){var d=el("div","","a");
+if(a.approved!==true){d.style.borderColor="#e8590c";d.appendChild(el("p","⏳ Хүлээгдэж буй (зөвхөн админд харагдана)"))}
 if(/^data:image\/jpeg;base64,/.test(a.image)){var im=document.createElement("img");im.src=a.image;im.alt="Account зураг";im.style.cssText="width:100%;border-radius:10px;margin-bottom:8px";d.appendChild(im)}
 d.appendChild(el("h3",a.rank));d.appendChild(el("p","Collection: "+a.collection));d.appendChild(el("div",fmt(a.price),"p"));
 if(/^https?:\/\//.test(a.link)){var l=el("a","Асуух","b");l.href=a.link;l.target="_blank";l.rel="noopener noreferrer";l.style.marginTop="10px";d.appendChild(l)}
-if(admin){var x=el("button","Устгах","b");x.style.cssText="margin:10px 0 0 8px;background:#d6336c";x.onclick=function(){if(confirm("Устгах уу?"))deleteDoc(doc(db,"accounts",a.id))};d.appendChild(x)}
+if(admin){if(a.approved!==true){var ok=el("button","Зөвшөөрөх","b");ok.style.cssText="margin:10px 8px 0 0;background:#2b8a3e";ok.onclick=function(){updateDoc(doc(db,"accounts",a.id),{approved:true})};d.appendChild(ok)}
+var x=el("button","Устгах","b");x.style.cssText="margin:10px 0 0 8px;background:#d6336c";x.onclick=function(){if(confirm("Устгах уу?"))deleteDoc(doc(db,"accounts",a.id))};d.appendChild(x)}
 g.appendChild(d)})}
 function shrink(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);var q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>300000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}res(u)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
 $("pf").onchange=function(e){var f=e.target.files[0];img=null;$("ppv").style.display="none";if(!f)return;
@@ -146,17 +149,20 @@ shrink(f).then(function(u){img=u;$("ppv").src=u;$("ppv").style.display="block"})
 if(CFG.apiKey==="YOUR_API_KEY"){$("fbnote").style.display="block";$("ps").disabled=true}
 else{
 db=getFirestore(initializeApp(CFG));au=getAuth();
-onAuthStateChanged(au,function(u){admin=!!u;$("adm").textContent=u?"Админ гарах":"Админ нэвтрэх";draw()});
-onSnapshot(query(collection(db,"accounts"),orderBy("t","desc"),limit(40)),function(s){list=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){$("fbnote").textContent="Жагсаалтыг ачаалж чадсангүй.";$("fbnote").style.display="block"});
+var un=null;
+function subs(){if(un)un();
+var q=admin?query(collection(db,"accounts"),orderBy("t","desc"),limit(100)):query(collection(db,"accounts"),where("approved","==",true),limit(100));
+un=onSnapshot(q,function(s){list=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){$("fbnote").textContent="Жагсаалтыг ачаалж чадсангүй.";$("fbnote").style.display="block"})}
+onAuthStateChanged(au,function(u){admin=!!u&&u.email==="ngagamestore69@gmail.com";$("adm").textContent=admin?"Админ гарах":"Админ нэвтрэх";subs()});
 $("ps").onclick=function(){var c=$("pc").value.trim(),r=$("pr").value.trim(),p=Number($("pp").value.replace(/[^0-9]/g,"")),l=$("pl").value.trim(),e=$("pe");
 if(!c||!r||!p||!l||!img){e.textContent="Бүх талбарыг бөглөж, зураг оруулна уу";return}
 if(!/^https?:\/\//.test(l)){e.textContent="Холбогдох хаяг https:// гэж эхэлсэн линк байх ёстой";return}
 var last=0;try{last=Number(localStorage.getItem("lastPost"))||0}catch(x){}
 if(Date.now()-last<60000){e.textContent="Түр хүлээгээд дахин оролдоно уу";return}
 $("ps").disabled=true;e.textContent="";
-addDoc(collection(db,"accounts"),{collection:c,rank:r,price:p,link:l,image:img,t:serverTimestamp()}).then(function(){
+addDoc(collection(db,"accounts"),{collection:c,rank:r,price:p,link:l,image:img,approved:false,t:serverTimestamp()}).then(function(){
 try{localStorage.setItem("lastPost",String(Date.now()))}catch(x){}
-["pc","pr","pp","pl","pf"].forEach(function(i){$(i).value=""});img=null;$("ppv").style.display="none";e.style.color="#2b8a3e";e.textContent="✅ Пост орлоо"}).catch(function(){e.style.color="#d6336c";e.textContent="Пост хийж чадсангүй. Дахин оролдоно уу."}).then(function(){$("ps").disabled=false})};
+["pc","pr","pp","pl","pf"].forEach(function(i){$(i).value=""});img=null;$("ppv").style.display="none";e.style.color="#2b8a3e";e.textContent="✅ Пост хүлээн авлаа. Админ шалгаж зөвшөөрсний дараа сайтад харагдана."}).catch(function(){e.style.color="#d6336c";e.textContent="Пост хийж чадсангүй. Дахин оролдоно уу."}).then(function(){$("ps").disabled=false})};
 $("adm").onclick=function(ev){ev.preventDefault();if(admin){signOut(au)}else{$("al").style.display="block"}};
 $("ab").onclick=function(){signInWithEmailAndPassword(au,$("ae").value.trim(),$("ap").value).then(function(){$("al").style.display="none";$("aerr").textContent=""}).catch(function(){$("aerr").textContent="Имэйл эсвэл нууц үг буруу"})};
 }
