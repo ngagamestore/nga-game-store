@@ -85,7 +85,7 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 <a class="b" href="mailto:ngagamestore69@gmail.com?subject=Mid%20man%20%D0%B7%D1%83%D1%83%D1%87%D0%BB%D0%B0%D0%BB&body=%D0%A5%D1%83%D0%B4%D0%B0%D0%BB%D0%B4%D0%B0%D0%B3%D1%87%2F%D0%A5%D1%83%D0%B4%D0%B0%D0%BB%D0%B4%D0%B0%D0%BD%20%D0%B0%D0%B2%D0%B0%D0%B3%D1%87%3A%0AAccount%3A%0A%D2%AE%D0%BD%D1%8D%3A">Mid man хүсэх</a></div></div>
 
 <div class="sec on" id="s-how"><h2>Хэрхэн захиалах вэ?</h2>
-<div class="f">1) Diamond сонгоно · 2) Game ID, Zone ID оруулна · 3) Банкаар шилжүүлж, гүйлгээний утгад захиалгын кодыг бичнэ · 4) Баримтын screenshot оруулаад захиалга үүсгэнэ · 5) "Gmail-ээр илгээх" товч дарж, screenshot-оо имэйлдээ хавсаргаад илгээнэ.</div></div>
+<div class="f">1) Diamond сонгоно · 2) Game ID, Zone ID оруулна · 3) Банкаар шилжүүлж, гүйлгээний утгад захиалгын кодыг бичнэ · 4) Баримтын screenshot оруулаад "Захиалга үүсгэх" товч дарахад захиалга шууд манай дэлгүүрт очно.</div></div>
 </div>
 <footer>© NGA Game Store · Moonton-той холбоогүй бие даасан дэлгүүр</footer>
 <script>
@@ -178,7 +178,7 @@ g.appendChild(d)})}
 function subOrd(){if(uo){uo();uo=null}if(!admin){ords=[];drawOrd();return}
 uo=onSnapshot(query(collection(db,"orders"),orderBy("t","desc"),limit(100)),function(s){ords=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawOrd()},function(){$("ord").textContent="Захиалгуудыг ачаалж чадсангүй"})}
 /* EmailJS: Service ID, Template ID, Public Key-ээ энд бичнэ (хоосон бол имэйл илгээхгүй) */
-var EJS={service:"",template:"",key:""};
+var EJS={service:"service_8yxuc8q",template:"template_43byldm",key:"c_Ls3TdfNn-e3N6Hl"};
 function notify(o){if(!EJS.service||!EJS.template||!EJS.key)return;
 try{fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:EJS.service,template_id:EJS.template,user_id:EJS.key,template_params:{code:o.code,diamond:String(o.diamond),price:fmt(o.price),game_id:o.gameId,zone_id:o.zoneId,admin_link:location.origin+location.pathname+"#admin"}})}).catch(function(){})}catch(e){}}
 window.__sendOrder=function(o){return shrink(o.file,1100).then(function(u){return addDoc(collection(db,"orders"),{code:o.code,diamond:o.diamond,price:o.price,gameId:o.gameId,zoneId:o.zoneId,image:u,status:"new",t:serverTimestamp()})}).then(function(r){notify(o);return r})};
