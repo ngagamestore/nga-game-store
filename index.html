@@ -294,11 +294,11 @@ function drawGv(){var g=$("gvl");g.textContent="";$("gvadm").style.display=adm()
 if(!gvs.length){g.textContent="Одоогоор giveaway алга.";return}
 gvs.forEach(function(v){var d=el("div","","a");d.style.marginBottom="12px";
 var open=v.status==="open"&&!(v.endsAt&&v.endsAt<Date.now());
-var hd=el("div","");hd.style.cssText="display:flex;align-items:center;gap:12px;margin-bottom:6px";if(/^data:image\/jpeg;base64,/.test(v.image||"")){var gi0=document.createElement("img");gi0.src=v.image;gi0.alt=v.title;gi0.style.cssText="flex:none;width:56px;height:56px;object-fit:cover;border-radius:12px";hd.appendChild(gi0)}var h3=el("h3","🎁 "+v.title);h3.style.margin="0";hd.appendChild(h3);d.appendChild(hd);d.appendChild(el("p","Шагнал: "+v.prize));
-if(v.endsAt)d.appendChild(el("p","Дуусах: "+new Date(v.endsAt).toLocaleString()));
-d.appendChild(el("p",open?"🟢 Нээлттэй":"🔴 Хаагдсан"));if(v.mode==="promo"){d.appendChild(el("p","🏷 Зөвхөн promo code-оор оролцоно"));if(adm()&&v.promos&&v.promos.length)d.appendChild(el("p","Зөвшөөрөгдсөн код: "+v.promos.join(", ")))}
-if(v.winnerName)d.appendChild(el("p","🏆 Ялагч: "+v.winnerName));
-if(myE[v.id]){d.appendChild(el("p","✅ Та энэ giveaway-д бүртгүүлсэн байна"))}
+var wrap=el("div","");wrap.style.cssText="display:flex;gap:14px;align-items:stretch";var rt=el("div","");rt.style.cssText="flex:1;min-width:0";if(/^data:image\/jpeg;base64,/.test(v.image||"")){var gi0=el("div","");gi0.setAttribute("role","img");gi0.setAttribute("aria-label",v.title);gi0.style.cssText="flex:none;width:min(160px,40%);min-height:130px;border-radius:12px;background:center/cover no-repeat url("+v.image+")";wrap.appendChild(gi0)}var h3=el("h3",v.title);h3.style.margin="0 0 6px";rt.appendChild(h3);rt.appendChild(el("p","Шагнал: "+v.prize));wrap.appendChild(rt);d.appendChild(wrap);var fm=el("div","");fm.style.marginTop="8px";d.appendChild(fm);
+if(v.endsAt)rt.appendChild(el("p","Дуусах: "+new Date(v.endsAt).toLocaleString()));
+rt.appendChild(el("p",open?"🟢 Нээлттэй":"🔴 Хаагдсан"));if(v.mode==="promo"){rt.appendChild(el("p","🏷 Зөвхөн promo code-оор оролцоно"));if(adm()&&v.promos&&v.promos.length)rt.appendChild(el("p","Зөвшөөрөгдсөн код: "+v.promos.join(", ")))}
+if(v.winnerName)rt.appendChild(el("p","🏆 Ялагч: "+v.winnerName));
+if(myE[v.id]){fm.appendChild(el("p","✅ Та энэ giveaway-д бүртгүүлсэн байна"))}
 else if(open){var nm=document.createElement("input");nm.placeholder="Нэр / nickname";nm.maxLength=40;
 var gi=document.createElement("input");gi.placeholder="Game ID";gi.inputMode="numeric";gi.maxLength=15;
 var zi=document.createElement("input");zi.placeholder="Zone ID";zi.inputMode="numeric";zi.maxLength=6;
@@ -319,7 +319,7 @@ if(ex){bt.disabled=false;er.textContent="Энэ Game ID аль хэдийн бү
 return setDoc(doc(db,"giveaways",v.id,"entries",a),{name:n,gameId:a,zoneId:b,promo:r?r.code:"",t:serverTimestamp()}).then(function(){
 myE[v.id]=1;try{localStorage.setItem("gvE",JSON.stringify(myE))}catch(x){}drawGv()})})
 }).catch(function(){bt.disabled=false;er.textContent="Бүртгүүлж чадсангүй. Энэ Game ID аль хэдийн бүртгүүлсэн, promo code шалгагдаагүй эсвэл giveaway хаагдсан байж магадгүй."})};
-d.appendChild(nm);d.appendChild(gi);d.appendChild(zi);if(pm)d.appendChild(pi);d.appendChild(er);d.appendChild(bt)}
+fm.appendChild(nm);fm.appendChild(gi);fm.appendChild(zi);if(pm)fm.appendChild(pi);fm.appendChild(er);fm.appendChild(bt)}
 if(adm()){var box=el("div","");box.style.marginTop="10px";
 var b1=el("button","👥 Оролцогчид","b");b1.style.cssText="margin:6px 8px 0 0";
 b1.onclick=function(){getDocs(collection(db,"giveaways",v.id,"entries")).then(function(s){box.textContent="";
