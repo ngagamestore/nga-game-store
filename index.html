@@ -55,6 +55,17 @@ footer{text-align:center;color:var(--mu);padding:24px;font-size:.85rem}
 #pmo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 #pmo .mbx{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;max-width:380px;width:100%;padding:18px}
 .cf label{display:block;font-weight:600}
+/* bottom nav */
+#mb{display:none!important}
+#mn{position:fixed;top:auto;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:45;max-height:70vh;overflow-y:auto}
+#mn button[data-k="diamond"],#mn button[data-k="mid"],#mn button[data-k="giveaway"]{display:none}
+#bn{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+#bn button{flex:1;background:none;border:0;color:var(--mu);font:inherit;font-size:.72rem;font-weight:600;padding:8px 2px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+#bn button span{font-size:1.4rem;line-height:1.1}
+#bn button.on{color:var(--ac)}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body.gate #bn,body.lg #bn,body.wt #bn{display:none!important}
+body.gate,body.lg,body.wt{padding-bottom:0}
 body.gate .sec,body.gate #s-login,body.gate #mb,body.gate footer,body.gate #mn{display:none!important}
 #gt{display:none}body.gate #gt{display:block}
 #umo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -179,6 +190,7 @@ body.gate .sec,body.gate #s-login,body.gate #mb,body.gate footer,body.gate #mn{d
 <div class="f">1) Diamond сонгоно · 2) Game ID, Zone ID оруулна · 3) Банкаар шилжүүлж, гүйлгээний утгад захиалгын кодыг бичнэ · 4) Баримтын screenshot оруулаад "Захиалга үүсгэх" товч дарахад захиалга шууд манай дэлгүүрт очно.</div></div>
 </div>
 <div id="gt" class="w"><div class="f" style="text-align:center">⏳ Ачаалж байна...</div></div>
+<nav id="bn"><button data-n="diamond"><span>💎</span>Diamond</button><button data-n="mid"><span>🤝</span>Mid man</button><button data-n="giveaway"><span>🎁</span>Giveaway</button><button data-n="more" id="bm"><span>⋯</span>Бусад</button></nav>
 <footer>© NGA Game Store · Moonton-той холбоогүй бие даасан дэлгүүр</footer>
 <script>
 var MAIL="ngagamestore69@gmail.com";
@@ -276,6 +288,11 @@ function view(){var hp=location.hash==="#promo-code",h=location.hash==="#admin"|
 window.view=view;window.addEventListener("hashchange",view);view();
 try{var nv=JSON.parse(sessionStorage.getItem("nav")||"null");if(nv&&nv.k){if(nv.k==="orders"){window.__pend=1}else if(["diamond","account","mid","giveaway","collab","support"].indexOf(nv.k)>=0){show(nv.k);if(nv.k==="diamond"&&["mlbb","so2","cs2","mc"].indexOf(nv.g)>=0)setGame(nv.g)}}}catch(e){}
 setTimeout(function(){if(!window.__fb){var n=document.getElementById("fbnote");n.textContent="Firebase ачаалагдсангүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу (Ctrl+F5).";n.style.display="block";document.getElementById("ps").disabled=true;var gt=document.getElementById("gt");if(gt)gt.firstChild.textContent="⚠️ Холболт амжилтгүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу (Ctrl+F5).";window.__ar=true;view()}},6000);
+
+(function(){var o=show;show=function(k){o(k);navAct()};
+window.navAct=function(){[].forEach.call(document.querySelectorAll("#bn button"),function(b){var n=b.getAttribute("data-n");b.classList.toggle("on",n==="more"?["diamond","mid","giveaway"].indexOf(curK)<0:n===curK)})};
+[].forEach.call(document.querySelectorAll("#bn button"),function(b){b.onclick=function(e){var n=b.getAttribute("data-n");if(n==="more"){e.stopPropagation();document.getElementById("mn").classList.toggle("o");return}show(n)}});
+navAct()})();
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
