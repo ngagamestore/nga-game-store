@@ -2,7 +2,7 @@
 
 Mobile Legends diamond цэнэглэх, account зарах, mid man (зуучлал) үйлчилгээний вэбсайт.
 
-Сайт: https://ngagamestore.github.io/nga-game-store/
+Сайт: https://ngagamestore.github.io/ngagamestore/
 
 ## Боломжууд
 - Diamond багц сонгож, банкаар төлөөд захиалга илгээх
