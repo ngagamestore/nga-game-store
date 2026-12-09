@@ -654,7 +654,14 @@ function lim(){return myData.dailyLimit!=null?Number(myData.dailyLimit):BASE_LIM
 function used(){return myData.pd===dayKey()?(myData.pn||0):0}
 function pName(u){return (u.displayName||(u.email||"").split("@")[0]||"Тоглогч").slice(0,30)}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-function pickQ(){var a=[];for(var i=0;i<QB.length;i++)a.push(i);return shuf(a)}
+var seenArr=null,seenUid=null;
+function getSeen(){var u=window.__user;if(!u)return [];if(seenUid!==u.uid||!seenArr){seenUid=u.uid;var s={};(Array.isArray(myData.seen)?myData.seen:[]).forEach(function(x){s[x]=1});try{JSON.parse(localStorage.getItem("qseen_"+u.uid)||"[]").forEach(function(x){s[x]=1})}catch(e){}seenArr=Object.keys(s).map(Number).filter(function(x){return x>=0&&x<QB.length})}return seenArr}
+function markSeen(idx){var u=window.__user;if(!u)return;var a=getSeen();if(a.indexOf(idx)<0)a.push(idx);if(a.length>=QB.length)seenArr=a=[idx];try{localStorage.setItem("qseen_"+u.uid,JSON.stringify(a))}catch(e){}}
+function saveSeen(){var u=window.__user;if(!u)return;setDoc(doc(db,"users",u.uid),{seen:getSeen()},{merge:true}).catch(function(){})}
+/* Асуултыг дахин давтахгүй: хоёр тоглогчийн аль нь ч үзээгүй асуултууд эхэлж, дараа нь нэг нь үзсэн, хамгийн сүүлд хоёулаа үзсэн асуултууд */
+function pickQ(other){if(getSeen().length>=QB.length)seenArr=[];var me=getSeen(),o=Array.isArray(other)?other:[],c=[],i;
+for(i=0;i<QB.length;i++)c.push(0);me.forEach(function(x){if(x>=0&&x<QB.length)c[x]++});o.forEach(function(x){if(x>=0&&x<QB.length)c[x]++});
+var t=[[],[],[]];for(i=0;i<QB.length;i++)t[c[i]].push(i);return shuf(t[0]).concat(shuf(t[1]),shuf(t[2]))}
 function pmsg(t,ok){var m=$("pgm");if(!m)return;m.style.color=ok?"#51cf66":"#ff6b8a";m.textContent=t||""}
 function gmode(g){$("pgmenu").style.display=(g||admin)?"none":"block";$("pgg").style.display=g?"block":"none"}
 function gclear(){var g=$("pgg");g.textContent="";return g}
@@ -691,7 +698,7 @@ function leaveQ(){var u=window.__user;stopQ();if(u)deleteDoc(doc(db,"queue",u.ui
 function joinQ(){var u=window.__user;if(!u||playing||inQ||lRef)return;
 if(used()>=lim()){pmsg("Өнөөдрийн "+lim()+" тулаан дууссан. Маргааш дахин оролдоно уу, эсвэл админаас нэмэлт эрх авна уу.");return}
 pmsg("");var qref=doc(db,"queue",u.uid);
-setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:""}).then(function(){
+setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:"",seen:getSeen()}).catch(function(){return setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:""})}).then(function(){
 inQ=true;var g=gclear();gmode(true);var h=el("h3","🔎 Өрсөлдөгч хайж байна...");g.appendChild(h);g.appendChild(el("p","Өрсөлдөгч олдтол хүлээнэ үү. Олдмогц тулаан автоматаар эхэлнэ."));g.appendChild(gbtn("Цуцлах",leaveQ));
 qU=onSnapshot(qref,function(s){var d=s.data();if(inQ&&d&&d.status==="matched"&&d.matchId){stopQ();deleteDoc(qref).catch(function(){});startMatch(d.matchId,true)}});
 qBeat=setInterval(function(){updateDoc(qref,{ping:Date.now()}).catch(function(){})},8000);
@@ -703,7 +710,7 @@ var oref=c[Math.floor(Math.random()*c.length)].ref,mref=doc(collection(db,"match
 return runTransaction(db,function(tx){return tx.get(oref).then(function(o){return tx.get(qref).then(function(m){
 if(!o.exists()||!m.exists()||o.data().status!=="waiting"||m.data().status!=="waiting")return false;
 var od=o.data(),md=m.data();
-tx.set(mref,{ranked:true,a:{uid:u.uid,name:md.name,score:md.score||0},b:{uid:od.uid,name:od.name,score:od.score||0},qs:pickQ(),res:{},done:{},t:serverTimestamp()});
+tx.set(mref,{ranked:true,a:{uid:u.uid,name:md.name,score:md.score||0},b:{uid:od.uid,name:od.name,score:od.score||0},qs:pickQ(od.seen),res:{},done:{},t:serverTimestamp()});
 tx.update(oref,{status:"matched",matchId:mref.id});tx.update(qref,{status:"matched",matchId:mref.id});return true})})})}).catch(function(){})}
 /* --- lobby (оноонд нөлөөлөхгүй, өдрийн эрх хасахгүй) --- */
 function genCode(){var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<4;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
@@ -737,11 +744,11 @@ function play(){g.textContent="";var top=el("div","");top.style.cssText="display
 var bar=el("div","");bar.style.cssText="height:6px;border-radius:6px;background:var(--bd);margin-bottom:14px;overflow:hidden";var fl=el("div","");fl.style.cssText="height:100%;width:100%;background:linear-gradient(90deg,#ec5588,#3b82f6);transition:width .25s linear";bar.appendChild(fl);g.appendChild(bar);
 var qh=el("h3","");qh.style.margin="0 0 12px";g.appendChild(qh);var ob=el("div","");g.appendChild(ob);
 var i=0,n=0,tot=0,lock=false,end=Date.now()+ROUND*1000,fin=false;
-function show(){if(i>=m.qs.length){finish();return}var q=QB[m.qs[i]];qh.textContent=q[0];ob.textContent="";lock=false;
+function show(){if(i>=m.qs.length){finish();return}var q=QB[m.qs[i]];markSeen(m.qs[i]);qh.textContent=q[0];ob.textContent="";lock=false;
 shuf([0,1,2,3]).forEach(function(k){var b=el("button",q[1][k]);b.onclick=function(){if(lock||fin)return;lock=true;tot++;var ok=k===q[2];if(ok){n++;sc.textContent="✅ "+n}b.style.background=ok?"#2b8a3e":"#c92a2a";b.style.color="#fff";setTimeout(function(){i++;show()},260)};ob.appendChild(b)})}
 function tick(){var left=Math.max(0,end-Date.now());tm.textContent="⏱ "+Math.ceil(left/1000);fl.style.width=(left/(ROUND*1000)*100)+"%";if(left<=0)finish()}
 gTim=setInterval(tick,250);show();
-function finish(){if(fin)return;fin=true;clearInterval(gTim);gTim=null;submit(mref,m,opp,ranked,n,tot)}}}
+function finish(){if(fin)return;fin=true;clearInterval(gTim);gTim=null;saveSeen();submit(mref,m,opp,ranked,n,tot)}}}
 function submit(mref,m,opp,ranked,n,tot){var u=window.__user,g=gclear();g.appendChild(el("h3","⏳ Тулаан дууслаа"));g.appendChild(el("p","Таны зөв хариулт: "+n+" · Өрсөлдөгчийг хүлээж байна..."));
 var o={};o["res."+u.uid]={n:n,t:tot};updateDoc(mref,o).catch(function(){});var done=false;
 function conclude(theirs){if(done)return;done=true;if(mU){mU();mU=null}if(wTim){clearTimeout(wTim);wTim=null}
