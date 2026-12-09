@@ -478,8 +478,7 @@ $("mmf").onchange=function(e){var f=e.target.files[0];mmImg=null;$("mmpv").style
 cropSq(f,160).then(function(u){mmImg=u;$("mmpv").src=u;$("mmpv").style.display="block"}).catch(function(){$("mmerr").textContent="Зургийг уншиж чадсангүй"})};
 function mmDur(v){return v.endsAt?"⏳ Дуусах: "+new Date(v.endsAt).toLocaleDateString():"♾️ Unlimited"}
 function mmExt(v,m){var e=null;if(m){var b=new Date(Math.max(Date.now(),v.endsAt||0));b.setMonth(b.getMonth()+m);e=b.getTime()}updateDoc(doc(db,"midmen",v.id),{endsAt:e})}
-var mmCid=null;try{mmCid=localStorage.getItem("mmCid")}catch(x){}
-if(!mmCid){mmCid="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem("mmCid",mmCid)}catch(x){}}
+function mmUid(){return au.currentUser?au.currentUser.uid:""}
 function mmStars(n){var r=Math.round(n);return "★★★★★".slice(0,r)+"☆☆☆☆☆".slice(0,5-r)}
 function mmClose(){var o=$("mmo");if(o)o.remove()}
 function mmOpen(v){mmClose();
@@ -506,7 +505,8 @@ paint(bs,sel);rs.appendChild(row);
 var cm=document.createElement("textarea");cm.rows=2;cm.maxLength=200;cm.placeholder="Сэтгэгдэл (заавал биш)";cm.value=mine&&mine.comment?mine.comment:"";rs.appendChild(cm);
 var er=el("div","");er.style.cssText="color:#d6336c;margin:6px 0";rs.appendChild(er);
 var sb=el("button",mine?"Шинэчлэх":"Үнэлгээ илгээх","b");sb.onclick=function(){if(!sel){er.textContent="Од сонгоно уу";return}er.textContent="";sb.disabled=true;
-setDoc(doc(db,"midmen",v.id,"ratings",mmCid),{stars:sel,comment:cm.value.trim().slice(0,200),t:serverTimestamp()}).then(load).catch(function(e){console.error(e);sb.disabled=false;er.textContent="Үнэлгээ илгээж чадсангүй"+(e&&e.code?" ("+e.code+")":"")})};rs.appendChild(sb);
+if(!mmUid()){sb.disabled=false;er.textContent="Үнэлгээ өгөхийн тулд нэвтэрнэ үү";return}
+setDoc(doc(db,"midmen",v.id,"ratings",mmUid()),{stars:sel,comment:cm.value.trim().slice(0,200),t:serverTimestamp()}).then(load).catch(function(e){console.error(e);sb.disabled=false;er.textContent="Үнэлгээ илгээж чадсангүй"+(e&&e.code?" ("+e.code+")":"")})};rs.appendChild(sb);
 var rv=arr.filter(function(x){return x.comment}).sort(function(a,b){return ((b.t&&b.t.seconds)||9e9)-((a.t&&a.t.seconds)||9e9)}).slice(0,20);
 if(rv.length){var rt=el("b","Сэтгэгдлүүд");rt.style.cssText="display:block;margin:14px 0 4px";rs.appendChild(rt)}
 rv.forEach(function(x){var d=el("div","","mrv");d.appendChild(el("p",mmStars(Number(x.stars)||0)));d.appendChild(el("p",x.comment));
@@ -514,7 +514,7 @@ if(adm()){var dl=el("button","Устгах","b");dl.style.cssText="margin-top:4p
 rs.appendChild(d)})}
 function load(){getDocs(collection(db,"midmen",v.id,"ratings")).then(function(s){var arr=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});var tot=0;arr.forEach(function(x){tot+=Number(x.stars)||0});
 sm.textContent=arr.length?mmStars(tot/arr.length)+" "+(tot/arr.length).toFixed(1)+" · "+arr.length+" үнэлгээ":"Одоогоор үнэлгээ алга";
-renderRs(arr,arr.filter(function(x){return x.id===mmCid})[0])}).catch(function(e){console.error(e);sm.textContent="Үнэлгээ ачаалж чадсангүй"})}
+renderRs(arr,arr.filter(function(x){return x.id===mmUid()})[0])}).catch(function(e){console.error(e);sm.textContent="Үнэлгээ ачаалж чадсангүй"})}
 document.body.appendChild(ov);load()}
 function drawMm(){var g=$("mml");if(!g)return;g.textContent="";$("mmadm").style.display=adm()?"block":"none";
 if(adm())mms.forEach(function(v){if(v.endsAt&&v.endsAt<Date.now())deleteDoc(doc(db,"midmen",v.id))});
