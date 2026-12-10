@@ -401,7 +401,7 @@ navAct()})();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,collection,addDoc,deleteDoc,updateDoc,doc,query,where,orderBy,limit,onSnapshot,serverTimestamp,setDoc,getDocs,getDoc,deleteField,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber,EmailAuthProvider,linkWithCredential,updatePassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 /* FIREBASE_CONFIG: Firebase console > Project settings > Your apps > Web app-аас хуулна */
 var CFG={apiKey:"AIzaSyDHozfodfF6zGNcsv1DWRoF29dVeVtVbvE",authDomain:"nga-game-store.firebaseapp.com",projectId:"nga-game-store",appId:"1:671477526830:web:4cbe2113f081f35e58cabf"};
 var $=function(i){return document.getElementById(i)};
@@ -652,27 +652,74 @@ g.appendChild(d)})}
 function subHist(){if(uh){uh();uh=null}hist=[];var u=window.__user;if(!u){drawHist();return}
 uh=onSnapshot(query(collection(db,"orders"),where("uid","==",u.uid),limit(30)),function(s){hist=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});hist.sort(function(a,b){return (b.t?b.t.seconds:1e12)-(a.t?a.t.seconds:1e12)});drawHist()},function(){$("hist").textContent="Түүхийг ачаалж чадсангүй."})}
 function uiUser(){var b=$("mus");if(!b)return;var u=window.__user;var h=$("mhs");if(h)h.style.display=u?"block":"none";b.style.display=admin?"none":"block";b.textContent=u?("👤 "+(u.displayName||u.email)):"👤 Нэвтрэх / Бүртгүүлэх"}
-function uErr(c){var m={"auth/email-already-in-use":"Энэ имэйл аль хэдийн бүртгэлтэй байна","auth/invalid-email":"Имэйл хаяг буруу байна","auth/weak-password":"Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой","auth/missing-password":"Нууц үгээ оруулна уу","auth/invalid-credential":"Имэйл эсвэл нууц үг буруу","auth/wrong-password":"Имэйл эсвэл нууц үг буруу","auth/user-not-found":"Имэйл эсвэл нууц үг буруу","auth/too-many-requests":"Хэт олон оролдлого. Түр хүлээгээд дахин оролдоно уу","auth/network-request-failed":"Интернэт холболтоо шалгана уу","auth/operation-not-allowed":"Firebase дээр Email/Password нэвтрэлт идэвхжээгүй байна","auth/unauthorized-domain":"Энэ домэйн Firebase-ийн Authorized domains-д нэмэгдээгүй байна"};return m[c]||("Алдаа: "+(c||"тодорхойгүй"))}
+function uErr(c){var m={"auth/email-already-in-use":"Энэ дугаар аль хэдийн бүртгэлтэй байна","auth/invalid-email":"Имэйл хаяг буруу байна","auth/invalid-phone-number":"Утасны дугаар буруу байна","auth/missing-phone-number":"Утасны дугаараа оруулна уу","auth/weak-password":"Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой","auth/missing-password":"Нууц үгээ оруулна уу","auth/invalid-credential":"Утасны дугаар эсвэл нууц үг буруу","auth/wrong-password":"Утасны дугаар эсвэл нууц үг буруу","auth/user-not-found":"Утасны дугаар эсвэл нууц үг буруу","auth/invalid-verification-code":"SMS код буруу байна","auth/missing-verification-code":"SMS кодоо оруулна уу","auth/code-expired":"Кодын хугацаа дууссан. Дахин код аваарай","auth/session-expired":"Кодын хугацаа дууссан. Дахин код аваарай","auth/captcha-check-failed":"reCAPTCHA шалгалт амжилтгүй боллоо. Дахин оролдоно уу","auth/quota-exceeded":"SMS илгээх хязгаар хэтэрсэн байна","auth/billing-not-enabled":"Firebase дээр Blaze төлөвлөгөө идэвхжээгүй тул SMS илгээх боломжгүй","auth/too-many-requests":"Хэт олон оролдлого. Түр хүлээгээд дахин оролдоно уу","auth/network-request-failed":"Интернэт холболтоо шалгана уу","auth/operation-not-allowed":"Firebase дээр энэ нэвтрэлтийн төрөл (Phone) идэвхжээгүй байна","auth/unauthorized-domain":"Энэ домэйн Firebase-ийн Authorized domains-д нэмэгдээгүй байна","auth/requires-recent-login":"Дахин оролдоно уу","auth/credential-already-in-use":"Энэ дугаар өөр бүртгэлтэй холбогдсон байна","auth/provider-already-linked":"Энэ бүртгэл аль хэдийн холбогдсон байна"};return m[c]||("Алдаа: "+(c||"тодорхойгүй"))}
 function closeAuth(){var o=$("umo");if(o)o.remove()}
+var OTP_ON=false; /* true болговол SMS OTP код ажиллана (Firebase Blaze шаардлагатай) */
+var FD="phone.ngagamestore.mn";function phEm(p){return "976"+p+"@"+FD}function realEm(u){var e=(u&&u.email)||"";return e.slice(-(FD.length+1))==="@"+FD?"":e}
 function normEm(e){e=e.toLowerCase();var m=e.match(/^([^@]+)@(gmail|googlemail)\.com$/);return m?m[1].split("+")[0].replace(/\./g,"")+"@gmail.com":e}
 function openAuth(mode,pre){closeAuth();var u=window.__user,reg=mode==="reg",o=document.createElement("div"),b=el("div",null,"mbx"),lock=!u&&!admin;o.id="umo";o.appendChild(b);if(!lock)o.onclick=function(ev){if(ev.target===o)closeAuth()};
 function inp(t,ph){var i=document.createElement("input");i.type=t;i.placeholder=ph;b.appendChild(i);return i}
-if(u){b.appendChild(el("h3","👤 Миний профайл"));b.appendChild(el("div",u.displayName||"—"));var mu=el("div",u.email);mu.style.cssText="color:var(--mu);margin:2px 0 14px";b.appendChild(mu);
+if(u){b.appendChild(el("h3","👤 Миний профайл"));b.appendChild(el("div",u.displayName||"—"));var mu=el("div",u.phoneNumber||realEm(u)||"");mu.style.cssText="color:var(--mu);margin:2px 0 14px";b.appendChild(mu);
 var sp=el("div","🏆 Оноо: "+(myData.score||0)+" · 🥇 "+(myData.w||0)+" хожил · 💔 "+(myData.l||0)+" ялагдал");sp.style.cssText="margin:0 0 4px;font-weight:700";b.appendChild(sp);var sq=el("div","🎯 Өнөөдрийн тулаан: "+used()+" / "+lim());sq.style.cssText="color:var(--mu);margin:0 0 14px";b.appendChild(sq);
 var lo=el("button","🚪 Гарах","b");lo.style.width="100%";lo.onclick=function(){signOut(au)};b.appendChild(lo);
 var cl=el("button","Хаах","ul");cl.onclick=closeAuth;b.appendChild(cl)}
-else{b.appendChild(el("h3",reg?"📝 Бүртгүүлэх":"🔐 Нэвтрэх"));var inm=reg?inp("text","Нэр"):null,ie=inp("email","Имэйл"),ip=inp("password","Нууц үг (6+ тэмдэгт)");
-var er=el("div");er.style.cssText="color:#d6336c;min-height:1.2em;margin-bottom:8px";b.appendChild(er);if(pre){ie.value=pre.email||"";er.textContent=pre.msg||""}
-var go=el("button",reg?"Бүртгүүлэх":"Нэвтрэх","b");go.style.width="100%";b.appendChild(go);
-var tg=el("button",reg?"Бүртгэлтэй юу? Нэвтрэх":"Шинээр бүртгүүлэх","ul");tg.onclick=function(){openAuth(reg?"":"reg")};b.appendChild(tg);
-if(!reg){var fp=el("button","Нууц үгээ мартсан","ul");fp.onclick=function(){var em=ie.value.trim();if(!em){er.style.color="#d6336c";er.textContent="Имэйлээ оруулаад дахин дарна уу";return}sendPasswordResetEmail(au,em).then(function(){er.style.color="#2b8a3e";er.textContent="✅ Нууц үг сэргээх линк имэйлээр очлоо"}).catch(function(x){er.style.color="#d6336c";er.textContent=uErr(x&&x.code)})};b.appendChild(fp)}
+else{
+var m2=(mode==="reg"||mode==="forgot"||mode==="email")?mode:"login";
+var TT={login:"🔐 Нэвтрэх",reg:"📝 Бүртгүүлэх",forgot:"🔑 Нууц үг сэргээх",email:"🔐 Имэйлээр нэвтрэх"};
+b.appendChild(el("h3",TT[m2]));
+var er=el("div");er.style.cssText="color:#d6336c;min-height:1.2em;margin:0 0 8px";
+function msg(t,ok){er.style.color=ok?"#2b8a3e":"#d6336c";er.textContent=t||""}
+function hd(e){if(e)e.style.display="none"}
+function lnk(t,fn){var x=el("button",t,"ul");x.onclick=fn;b.appendChild(x);return x}
+if(m2==="email"){
+var ie=inp("email","Имэйл"),ip2=inp("password","Нууц үг");b.appendChild(er);
+if(pre&&pre.msg)msg(pre.msg);
+var go2=el("button","Нэвтрэх","b");go2.style.width="100%";b.appendChild(go2);
+var sub2=function(){var em=normEm(ie.value.trim()),pw=ip2.value;if(!em||!pw){msg("Имэйл, нууц үгээ оруулна уу");return}go2.disabled=true;msg("");signInWithEmailAndPassword(au,em,pw).then(closeAuth).catch(function(x){msg(uErr(x&&x.code));go2.disabled=false})};
+go2.onclick=sub2;ip2.onkeydown=function(ev){if(ev.key==="Enter")sub2()};
+lnk("Нууц үгээ мартсан (имэйл)",function(){var em=ie.value.trim();if(!em){msg("Имэйлээ оруулаад дахин дарна уу");return}sendPasswordResetEmail(au,em).then(function(){msg("✅ Нууц үг сэргээх линк имэйлээр очлоо",1)}).catch(function(x){msg(uErr(x&&x.code))})});
+lnk("← Утсаар нэвтрэх",function(){openAuth("")});
+}else{
+var inm=m2==="reg"?inp("text","Нэр (nickname)"):null;
+var iph=inp("tel","Утасны дугаар (8 орон, жишээ: 99112233)");iph.maxLength=8;iph.inputMode="numeric";
+var ip=inp("password",m2==="forgot"?"Шинэ нууц үг (6+ тэмдэгт)":"Нууц үг"+(m2==="reg"?" (6+ тэмдэгт)":""));
+var ic=inp("text","SMS-ээр ирсэн 6 оронтой код");ic.maxLength=6;ic.inputMode="numeric";hd(ic);
+if(pre&&pre.phone)iph.value=pre.phone;
+b.appendChild(er);if(pre&&pre.msg)msg(pre.msg);
+var conf=null,step=1;
+var go=el("button",m2==="login"?"Нэвтрэх":(OTP_ON?"Код авах":"Бүртгүүлэх"),"b");go.style.width="100%";b.appendChild(go);
+function dg(){return iph.value.replace(/\D/g,"")}
+function okPh(p){return /^[6-9]\d{7}$/.test(p)}
+function doLogin(){var p=dg(),pw=ip.value;msg("");if(!okPh(p)){msg("Утасны дугаараа зөв оруулна уу (8 орон)");return}if(!pw){msg("Нууц үгээ оруулна уу");return}go.disabled=true;signInWithEmailAndPassword(au,phEm(p),pw).then(closeAuth).catch(function(x){msg(uErr(x&&x.code));go.disabled=false})}
+function sendCode(){var p=dg(),pw=ip.value,nm=inm?inm.value.trim().slice(0,40):"";msg("");
+if(inm&&!nm){msg("Нэрээ оруулна уу");return}
+if(!okPh(p)){msg("Утасны дугаараа зөв оруулна уу (8 орон)");return}
+if(!pw||pw.length<6){msg("Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой");return}
+go.disabled=true;msg("SMS илгээж байна...",1);
+var rc=el("div");b.appendChild(rc);var vf;
+try{vf=new RecaptchaVerifier(au,rc,{size:"invisible"})}catch(e){msg(uErr(e&&e.code));go.disabled=false;return}
+signInWithPhoneNumber(au,"+976"+p,vf).then(function(c){conf=c;step=2;hd(inm);hd(iph);hd(ip);ic.style.display="block";go.textContent="Баталгаажуулах";go.disabled=false;msg("✅ +976 "+p+" дугаарт SMS код илгээлээ",1);ic.focus()}).catch(function(x){try{vf.clear()}catch(e){}rc.remove();msg(uErr(x&&x.code));go.disabled=false})}
+function confirmCode(){var code=ic.value.replace(/\D/g,"");if(code.length!==6){msg("6 оронтой кодоо оруулна уу");return}go.disabled=true;msg("");window.__reg=1;
+conf.confirm(code).then(function(cr){var u2=cr.user,p=dg(),pw=ip.value,nm=inm?inm.value.trim().slice(0,40):"";
+var hasPw=u2.providerData.some(function(d){return d.providerId==="password"});
+if(m2==="reg"&&hasPw){window.__reg=0;return signOut(au).then(function(){openAuth("",{phone:p,msg:"Энэ дугаар бүртгэлтэй байна. Нууц үгээ оруулан нэвтэрнэ үү."})})}
+if(m2==="forgot"&&!hasPw){window.__reg=0;return signOut(au).then(function(){openAuth("reg",{phone:p,msg:"Энэ дугаар бүртгэлгүй байна. Эхлээд бүртгүүлнэ үү."})})}
+var pr=hasPw?updatePassword(u2,pw):linkWithCredential(u2,EmailAuthProvider.credential(phEm(p),pw));
+return pr.then(function(){return m2==="reg"?updateProfile(u2,{displayName:nm}):0}).then(function(){return m2==="reg"?setDoc(doc(db,"users",u2.uid),{name:nm,phone:"+976"+p,createdAt:serverTimestamp()},{merge:true}).catch(function(x){console.error(x)}):0}).then(function(){window.__reg=0;closeAuth();if(window.__authCb)window.__authCb(au.currentUser)})
+}).catch(function(x){window.__reg=0;var em2=uErr(x&&x.code);if(au.currentUser){signOut(au).then(function(){openAuth(m2,{msg:em2})})}else{msg(em2);go.disabled=false}})}
+function regNow(){var p=dg(),pw=ip.value,nm=inm?inm.value.trim().slice(0,40):"";msg("");
+if(!nm){msg("Нэрээ оруулна уу");return}
+if(!okPh(p)){msg("Утасны дугаараа зөв оруулна уу (8 орон)");return}
+if(!pw||pw.length<6){msg("Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой");return}
+go.disabled=true;window.__reg=1;
+createUserWithEmailAndPassword(au,phEm(p),pw).then(function(c){return updateProfile(c.user,{displayName:nm}).then(function(){return setDoc(doc(db,"users",c.user.uid),{name:nm,phone:"+976"+p,createdAt:serverTimestamp()},{merge:true}).catch(function(x){console.error(x)})}).then(function(){window.__reg=0;closeAuth();if(window.__authCb)window.__authCb(au.currentUser)})}).catch(function(x){window.__reg=0;if(x&&x.code==="auth/email-already-in-use"){openAuth("",{phone:p,msg:"Энэ дугаар бүртгэлтэй байна. Нууц үгээ оруулан нэвтэрнэ үү."});return}msg(uErr(x&&x.code));go.disabled=false})}
+go.onclick=function(){if(m2==="login")doLogin();else if(!OTP_ON)regNow();else if(step===1)sendCode();else confirmCode()};
+ip.onkeydown=function(ev){if(ev.key==="Enter")go.onclick()};ic.onkeydown=ip.onkeydown;
+if(m2==="login"){lnk("Шинээр бүртгүүлэх",function(){openAuth("reg")});lnk("Нууц үгээ мартсан",function(){if(OTP_ON)openAuth("forgot");else msg("Нууц үг сэргээхийн тулд ngagamestore69@gmail.com хаягаар холбогдоно уу")});lnk("📧 Имэйлээр нэвтрэх (хуучин бүртгэл)",function(){openAuth("email")})}
+else{lnk("← Нэвтрэх",function(){openAuth("")})}
+}
 if(!lock){var cl2=el("button","Хаах","ul");cl2.onclick=closeAuth;b.appendChild(cl2)}
-function submit(){var em=normEm(ie.value.trim()),pw=ip.value,nm=reg?inm.value.trim().slice(0,40):"";er.style.color="#d6336c";
-if(!em||!pw){er.textContent="Имэйл, нууц үгээ оруулна уу";return}if(reg&&!nm){er.textContent="Нэрээ оруулна уу";return}
-go.disabled=true;er.textContent="";
-var p=reg?createUserWithEmailAndPassword(au,em,pw).then(function(c){return updateProfile(c.user,{displayName:nm}).then(function(){return setDoc(doc(db,"users",c.user.uid),{name:nm,email:em,createdAt:serverTimestamp()},{merge:true}).catch(function(x){console.error(x)})}).then(function(){window.__user=c.user;uiUser()})}):signInWithEmailAndPassword(au,em,pw);
-p.then(closeAuth).catch(function(x){if(x&&x.code==="auth/email-already-in-use"){openAuth("",{email:em,msg:"Энэ имэйл бүртгэлтэй байна. Нууц үгээ оруулаад нэвтэрнэ үү."});return}er.textContent=uErr(x&&x.code);go.disabled=false})}
-go.onclick=submit;ip.onkeydown=function(ev){if(ev.key==="Enter")submit()}}
+}
 document.body.appendChild(o)}
 window.__openAuth=openAuth;
 /* ===== Leaderboard: хожсон тоо + оноо (2 янзаар эрэмбэлнэ) ===== */
@@ -764,16 +811,16 @@ st.appendChild(el("p","🥇 Хожсон: "+(myData.w||0)+" · 🥈 Тэнцсэ
 var r3=el("p","🎯 Өнөөдрийн тулаан: "+us+" / "+l+" (үлдсэн "+Math.max(0,l-us)+")");r3.style.margin="0";st.appendChild(r3)}
 function subMe(){if(meU){meU();meU=null}myData={};var u=window.__user;if(!u){drawPlay();return}
 var ref=doc(db,"users",u.uid);
-getDoc(ref).then(function(s){if(!s.exists())return setDoc(ref,{name:u.displayName||"",email:u.email,score:0,createdAt:serverTimestamp()},{merge:true})}).catch(function(){});
+getDoc(ref).then(function(s){if(!s.exists())return setDoc(ref,{name:u.displayName||"",email:realEm(u),phone:u.phoneNumber||"",score:0,createdAt:serverTimestamp()},{merge:true})}).catch(function(){});
 meU=onSnapshot(ref,function(s){myData=s.exists()?s.data():{};drawPlay();syncLb()},function(){})}
 /* --- admin: хэрэглэгч бүрт өдрийн эрх --- */
 function subUsers(){if(uaU){uaU();uaU=null}allU=[];if(!admin){drawPlay();return}
 uaU=onSnapshot(query(collection(db,"users"),limit(300)),function(s){allU=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawAdmin()},function(){var g=$("pgal");if(g)g.textContent="Хэрэглэгчдийг ачаалж чадсангүй (Firestore rules шалгана уу)"})}
 function drawAdmin(){var g=$("pgal");if(!g||!admin)return;var ae=document.activeElement;if(ae&&g.contains(ae)&&ae.tagName==="INPUT")return;
 g.textContent="";var q=($("pgaq").value||"").trim().toLowerCase(),today=dayKey();
-var L=allU.filter(function(x){return !q||((x.name||"")+" "+(x.email||"")).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return (b.score||0)-(a.score||0)});
+var L=allU.filter(function(x){return !q||((x.name||"")+" "+(x.phone||"")+" "+(x.email||"")).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return (b.score||0)-(a.score||0)});
 if(!L.length){g.textContent="Хэрэглэгч алга.";return}
-L.forEach(function(x){var d=el("div","","a");d.style.marginBottom="10px";d.appendChild(el("h3",(x.name||"—")));d.appendChild(el("p",x.email||""));
+L.forEach(function(x){var d=el("div","","a");d.style.marginBottom="10px";d.appendChild(el("h3",(x.name||"—")));d.appendChild(el("p",x.phone||x.email||""));
 var l=x.dailyLimit!=null?Number(x.dailyLimit):BASE_LIMIT,us=x.pd===today?(x.pn||0):0;
 d.appendChild(el("p","🏆 "+(x.score||0)+" оноо · 🎯 өнөөдөр "+us+" / "+l));
 var row=el("div","");row.style.cssText="display:flex;gap:8px;align-items:center";var i=document.createElement("input");i.type="number";i.min="0";i.max="999";i.value=l;i.style.cssText="flex:1;min-width:0;margin:0";
@@ -859,7 +906,7 @@ g.appendChild(gbtn("Буцах",function(){endUi();gmode(false);drawPlay()},true
 $("pgs").onclick=joinQ;$("pgl").onclick=mkLobby;$("pgj").onclick=function(){joinLobby($("pgc").value)};
 window.__playReset=function(){stopQ();stopLobby();lRef=null;endUi();gmode(false)};
 
-onAuthStateChanged(au,function(u){admin=!!u&&u.email==="ngagamestore69@gmail.com";window.__admin=admin;window.__user=(u&&!admin)?u:null;uiUser();subHist();document.body.classList.toggle("gate",!u);if(u)closeAuth();else openAuth();window.__ar=true;view();if(admin&&window.__pend){window.__pend=0;show("orders")}subs();subOrd();subCol();subPm();subMe();subUsers();subRank();if(window.drawTariff)window.drawTariff();if(window.__playReset)window.__playReset();drawPlay();drawGv();drawMm()});
+var authCb=function(u){if(window.__reg)return;admin=!!u&&u.email==="ngagamestore69@gmail.com";window.__admin=admin;window.__user=(u&&!admin)?u:null;uiUser();subHist();document.body.classList.toggle("gate",!u);if(u)closeAuth();else openAuth();window.__ar=true;view();if(admin&&window.__pend){window.__pend=0;show("orders")}subs();subOrd();subCol();subPm();subMe();subUsers();subRank();if(window.drawTariff)window.drawTariff();if(window.__playReset)window.__playReset();drawPlay();drawGv();drawMm()};onAuthStateChanged(au,authCb);window.__authCb=authCb;
 $("ps").onclick=function(){var c=$("pc").value.trim(),r=$("pr").value.trim(),p=Number($("pp").value.replace(/[^0-9]/g,"")),l=$("pl").value.trim(),e=$("pe");
 if(!window.__user&&!admin){e.style.color="#d6336c";e.textContent="Пост оруулахын тулд эхлээд нэвтэрнэ үү";openAuth();return}
 if(!c||!r||!p||!l||!img){e.textContent="Бүх талбарыг бөглөж, зураг оруулна уу";return}
