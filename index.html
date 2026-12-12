@@ -960,8 +960,8 @@ var uref=doc(db,"users",u.uid),iref=doc(db,"market",it.id),rref=doc(collection(d
 runTransaction(db,function(tx){return tx.get(iref).then(function(is){return tx.get(uref).then(function(us){
 if(!is.exists())throw new Error("gone");var x=is.data(),cur=(us.exists()&&us.data().score)||0;
 if(x.price!==it.price)throw new Error("price");if(cur<x.price)throw new Error("low");
-tx.set(uref,{score:cur-x.price},{merge:true});
-tx.set(rref,{uid:u.uid,name:pName(u),phone:realEm(u)||u.phoneNumber||(u.email||"").split("@")[0],item:x.name,price:x.price,info:info,status:"new",t:serverTimestamp()})})})}).then(function(){
+tx.set(uref,{score:cur-x.price,lastRedeem:rref.id},{merge:true});
+tx.set(rref,{uid:u.uid,name:pName(u),phone:realEm(u)||u.phoneNumber||(u.email||"").split("@")[0],item:x.name,itemId:it.id,price:x.price,info:info,status:"new",t:serverTimestamp()})})})}).then(function(){
 mkBusy=false;mkMsg("✅ Худалдан авлаа. "+it.price+" оноо хасагдсан.",true);drawMk()}).catch(function(e){console.error(e);mkBusy=false;
 mkMsg(e.message==="low"?"Оноо хүрэлцэхгүй байна":e.message==="gone"?"Энэ бараа байхгүй болсон":e.message==="price"?"Үнэ өөрчлөгдсөн байна. Дахин оролдоно уу":"Худалдан авч чадсангүй. Оноо хасагдаагүй.");drawMk()})}
 function subMk(){if(mkU){mkU();mkU=null}if(mkRU){mkRU();mkRU=null}mkI=[];mkR=[];mkMsg("");
