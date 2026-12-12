@@ -863,7 +863,7 @@ function mkBot(){var u=window.__user,uref=doc(db,"users",u.uid),mref=doc(collect
 return runTransaction(db,function(tx){return tx.get(uref).then(function(us){
 var d=us.exists()?us.data():{},bag=String(d.botBag||"");if(!bag)bag=shuf([1,1,1,1,1,1,0,0,0,0]).join("");var sc=d.score||0;
 tx.set(uref,{botBag:bag.slice(1)},{merge:true});
-tx.set(mref,{ranked:true,bot:true,a:{uid:u.uid,name:pName(u),score:sc},b:{uid:"bot",name:BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)]+" 🤖 Бот",score:sc},qs:pickQ(),res:{bot:{n:botScore(bag.charAt(0)==="1")}},done:{},t:serverTimestamp()})})}).then(function(){return mref.id})}
+tx.set(mref,{ranked:true,bot:true,a:{uid:u.uid,name:pName(u),score:sc},b:{uid:"bot",name:BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)]+"",score:sc},qs:pickQ(),res:{bot:{n:botScore(bag.charAt(0)==="1")}},done:{},t:serverTimestamp()})})}).then(function(){return mref.id})}
 function playBot(){var u=window.__user;if(!u||playing||inQ||lRef||botBusy)return;botBusy=true;pmsg("");
 mkBot().then(function(id){botBusy=false;startMatch(id,true)}).catch(function(e){console.error(e);botBusy=false;pmsg("Бот тоглолт эхлүүлж чадсангүй ("+((e&&(e.code||e.message))||"алдаа")+"). Дахин оролдоно уу.")})}
 function startBot(){if(!window.__user||!inQ)return;var qref=doc(db,"queue",window.__user.uid);
