@@ -865,7 +865,7 @@ var d=us.exists()?us.data():{},bag=String(d.botBag||"");if(!bag)bag=shuf([1,1,1,
 tx.set(uref,{botBag:bag.slice(1)},{merge:true});
 tx.set(mref,{ranked:true,bot:true,a:{uid:u.uid,name:pName(u),score:sc},b:{uid:"bot",name:BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)]+" 🤖 Бот",score:sc},qs:pickQ(),res:{bot:{n:botScore(bag.charAt(0)==="1")}},done:{},t:serverTimestamp()})})}).then(function(){return mref.id})}
 function playBot(){var u=window.__user;if(!u||playing||inQ||lRef||botBusy)return;botBusy=true;pmsg("");
-mkBot().then(function(id){botBusy=false;startMatch(id,true)}).catch(function(e){console.error(e);botBusy=false;pmsg("Бот тоглолт эхлүүлж чадсангүй. Дахин оролдоно уу.")})}
+mkBot().then(function(id){botBusy=false;startMatch(id,true)}).catch(function(e){console.error(e);botBusy=false;pmsg("Бот тоглолт эхлүүлж чадсангүй ("+((e&&(e.code||e.message))||"алдаа")+"). Дахин оролдоно уу.")})}
 function startBot(){if(!window.__user||!inQ)return;var qref=doc(db,"queue",window.__user.uid);
 getDoc(qref).then(function(q){if(!inQ||!q.exists()||q.data().status!=="waiting")return;stopQ();deleteDoc(qref).catch(function(){});gmode(false);playBot()}).catch(function(){})}
 /* --- lobby (оноонд нөлөөлөхгүй, өдрийн эрх хасахгүй) --- */
