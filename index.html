@@ -821,16 +821,16 @@ var b=el("button","Хадгалах","b");b.onclick=function(){var n=Math.max(0,
 row.appendChild(el("span","Өдөрт:"));row.appendChild(i);row.appendChild(b);d.appendChild(row);g.appendChild(d)})}
 $("pgaq").oninput=function(){drawAdmin()};
 /* --- matchmaking --- */
-function stopQ(){inQ=false;if(qU){qU();qU=null}if(qBeat){clearInterval(qBeat);qBeat=null}if(qTim){clearInterval(qTim);qTim=null}}
+function stopQ(){inQ=false;if(botT){clearTimeout(botT);botT=null}if(qU){qU();qU=null}if(qBeat){clearInterval(qBeat);qBeat=null}if(qTim){clearInterval(qTim);qTim=null}}
 function leaveQ(){var u=window.__user;stopQ();if(u)deleteDoc(doc(db,"queue",u.uid)).catch(function(){});gmode(false);pmsg("")}
 function joinQ(){var u=window.__user;if(!u||playing||inQ||lRef)return;
 if(used()>=lim()){pmsg("Өнөөдрийн "+lim()+" тулаан дууссан. Маргааш дахин оролдоно уу, эсвэл админаас нэмэлт эрх авна уу.");return}
 pmsg("");var qref=doc(db,"queue",u.uid);
 setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:"",seen:getSeen()}).catch(function(){return setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:""})}).then(function(){
-inQ=true;var g=gclear();gmode(true);var h=el("h3","🔎 Өрсөлдөгч хайж байна...");g.appendChild(h);g.appendChild(el("p","Өрсөлдөгч олдтол хүлээнэ үү. Олдмогц тулаан автоматаар эхэлнэ."));g.appendChild(gbtn("Цуцлах",leaveQ));
+inQ=true;var g=gclear();gmode(true);var h=el("h3","🔎 Өрсөлдөгч хайж байна...");g.appendChild(h);g.appendChild(gbtn("Цуцлах",leaveQ));
 qU=onSnapshot(qref,function(s){var d=s.data();if(inQ&&d&&d.status==="matched"&&d.matchId){stopQ();deleteDoc(qref).catch(function(){});startMatch(d.matchId,true)}});
 qBeat=setInterval(function(){updateDoc(qref,{ping:Date.now()}).catch(function(){})},8000);
-qTim=setInterval(tryMatch,3000);tryMatch()}).catch(function(){pmsg("Холбогдож чадсангүй. Дахин оролдоно уу.")})}
+qTim=setInterval(tryMatch,3000);botT=setTimeout(startBot,BOT_WAIT);tryMatch()}).catch(function(){pmsg("Холбогдож чадсангүй. Дахин оролдоно уу.")})}
 function tryMatch(){var u=window.__user;if(!u||!inQ)return;
 getDocs(query(collection(db,"queue"),where("status","==","waiting"),limit(20))).then(function(s){if(!inQ)return;var now=Date.now();
 var c=s.docs.filter(function(d){return d.id!==u.uid&&now-(d.data().ping||0)<25000});if(!c.length)return;
@@ -840,6 +840,20 @@ if(!o.exists()||!m.exists()||o.data().status!=="waiting"||m.data().status!=="wai
 var od=o.data(),md=m.data();
 tx.set(mref,{ranked:true,a:{uid:u.uid,name:md.name,score:md.score||0},b:{uid:od.uid,name:od.name,score:od.score||0},qs:pickQ(od.seen),res:{},done:{},t:serverTimestamp()});
 tx.update(oref,{status:"matched",matchId:mref.id});tx.update(qref,{status:"matched",matchId:mref.id});return true})})})}).catch(function(){})}
+/* --- бот: 1 минутад хүн олдохгүй бол (🤖 тэмдэгтэй) --- */
+var botT=null,BOT_WAIT=60000,botBusy=false;
+var BOT_NAMES=["Тэмүүлэн","Анужин","Билгүүн","Номин","Тэнгис","Сарнай","Отгоо","Хулан","Эрхэс","Мишээл","Дөлгөөн","Ганаа"];
+/* 10 тоглолт бүрийн 6-д бот хүчтэй, 4-д сул тоглоно (дараалал нь санамсаргүй) */
+function botScore(strong){var avg=myData.avg!=null?Number(myData.avg):8,base=strong?avg+2:avg-2;return Math.max(0,Math.round(base+Math.random()*2-1))}
+function mkBot(){var u=window.__user,uref=doc(db,"users",u.uid),mref=doc(collection(db,"matches"));
+return runTransaction(db,function(tx){return tx.get(uref).then(function(us){
+var d=us.exists()?us.data():{},bag=String(d.botBag||"");if(!bag)bag=shuf([1,1,1,1,1,1,0,0,0,0]).join("");var sc=d.score||0;
+tx.set(uref,{botBag:bag.slice(1)},{merge:true});
+tx.set(mref,{ranked:true,bot:true,a:{uid:u.uid,name:pName(u),score:sc},b:{uid:"bot",name:BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)]+" 🤖 Бот",score:sc},qs:pickQ(),res:{bot:{n:botScore(bag.charAt(0)==="1")}},done:{},t:serverTimestamp()})})}).then(function(){return mref.id})}
+function playBot(){var u=window.__user;if(!u||playing||inQ||lRef||botBusy)return;botBusy=true;pmsg("");
+mkBot().then(function(id){botBusy=false;startMatch(id,true)}).catch(function(e){console.error(e);botBusy=false;pmsg("Бот тоглолт эхлүүлж чадсангүй. Дахин оролдоно уу.")})}
+function startBot(){if(!window.__user||!inQ)return;var qref=doc(db,"queue",window.__user.uid);
+getDoc(qref).then(function(q){if(!inQ||!q.exists()||q.data().status!=="waiting")return;stopQ();deleteDoc(qref).catch(function(){});gmode(false);playBot()}).catch(function(){})}
 /* --- lobby (оноонд нөлөөлөхгүй, өдрийн эрх хасахгүй) --- */
 function genCode(){var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<4;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
 function stopLobby(){if(lU){lU();lU=null}}
@@ -878,6 +892,7 @@ function tick(){var left=Math.max(0,end-Date.now());tm.textContent="⏱ "+Math.c
 gTim=setInterval(tick,250);show();
 function finish(){if(fin)return;fin=true;clearInterval(gTim);gTim=null;saveSeen();submit(mref,m,opp,ranked,n,tot)}}}
 function submit(mref,m,opp,ranked,n,tot){var u=window.__user,g=gclear();g.appendChild(el("h3","⏳ Тулаан дууслаа"));g.appendChild(el("p","Таны зөв хариулт: "+n+" · Өрсөлдөгчийг хүлээж байна..."));
+if(ranked)setDoc(doc(db,"users",u.uid),{avg:myData.avg!=null?Math.round((myData.avg*.7+n*.3)*10)/10:n},{merge:true}).catch(function(){});
 var o={};o["res."+u.uid]={n:n,t:tot};updateDoc(mref,o).catch(function(){});var done=false;
 function conclude(theirs){if(done)return;done=true;if(mU){mU();mU=null}if(wTim){clearTimeout(wTim);wTim=null}
 var r=theirs==null?"win":(n>theirs?"win":n<theirs?"lose":"draw");
