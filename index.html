@@ -643,7 +643,20 @@ function drawPr(){var g=$("prf");if(!g)return;g.textContent="";var u=window.__us
 function card(t,rows){var d=el("div","","f");d.style.marginBottom="12px";var h=el("h3",t);h.style.marginTop="0";d.appendChild(h);rows.forEach(function(r){var p=el("div");p.style.cssText="display:flex;justify-content:space-between;gap:12px;padding:6px 0";var k=el("span",r[0]);k.style.color="var(--mu)";var v=el("b",String(r[1]));v.style.cssText="text-align:right;overflow-wrap:anywhere";p.appendChild(k);p.appendChild(v);d.appendChild(p)});g.appendChild(d)}
 card(u.displayName||"Тоглогч",[["Утас / имэйл",u.phoneNumber||realEm(u)||(u.email||"").split("@")[0]||"—"]]);
 card("Тоглолт",[["🏆 Оноо",myData.score||0],["🥇 Хожсон",myData.w||0],["🥈 Тэнцсэн",myData.dr||0],["💔 Хожигдсон",myData.l||0],["🎯 Өнөөдрийн тулаан",used()+" / "+lim()]]);
-[["🛒 Point Market",function(){show("market")}],["📜 Худалдан авалтын түүх",function(){show("history")}],["🚪 Гарах",function(){signOut(au).then(function(){show("diamond")})}]].forEach(function(x){var b=el("button",x[0],"b");b.style.cssText="width:100%;margin-bottom:10px";b.onclick=x[1];g.appendChild(b)})}
+[["✏️ Нэр өөрчлөх",renameMe],["🛒 Point Market",function(){show("market")}],["📜 Худалдан авалтын түүх",function(){show("history")}],["🚪 Гарах",function(){signOut(au).then(function(){show("diamond")})}]].forEach(function(x){var b=el("button",x[0],"b");b.style.cssText="width:100%;margin-bottom:10px";b.onclick=x[1];g.appendChild(b)})}
+/* ===== Давхцахгүй нэр: names/{нэр} ===== */
+function nKey(n){return "n_"+String(n||"").normalize("NFKC").toLowerCase().replace(/[\s\/]+/g,"").slice(0,30)}
+function claimName(uid,name,old){var ref=doc(db,"names",nKey(name)),oref=old&&nKey(old)!==nKey(name)?doc(db,"names",nKey(old)):null;
+return runTransaction(db,function(tx){return tx.get(ref).then(function(s){return (oref?tx.get(oref):Promise.resolve(null)).then(function(o){
+if(s.exists()&&s.data().uid!==uid)throw new Error("taken");
+tx.set(ref,{uid:uid,name:name});if(o&&o.exists()&&o.data().uid===uid)tx.delete(oref)})})})}
+function renameMe(){var u=window.__user;if(!u)return;var old=u.displayName||"";
+var n=prompt("Шинэ нэрээ оруулна уу (2–30 тэмдэгт):",old);if(n===null)return;n=n.trim().replace(/\s+/g," ");
+if(n.length<2||n.length>30||n.indexOf("🤖")>=0){alert("Нэр 2–30 тэмдэгттэй байх ёстой (🤖 тэмдэг ашиглахгүй).");return}
+if(n===old)return;
+claimName(u.uid,n,old).then(function(){return updateProfile(au.currentUser,{displayName:n})}).then(function(){
+return setDoc(doc(db,"users",u.uid),{name:n},{merge:true})}).then(function(){uiUser();syncLb();alert("✅ Нэр солигдлоо")}).catch(function(e){console.error(e);
+alert(e.message==="taken"?"Энэ нэрийг өөр хүн авсан байна. Өөр нэр сонгоно уу.":"Нэр сольж чадсангүй. Дахин оролдоно уу.")})}
 function uiUser(){drawPr();var b=$("mus");if(!b)return;var u=window.__user;var h=$("mhs");if(h)h.style.display=u?"block":"none";b.style.display=admin?"none":"block";b.textContent=u?("👤 "+(u.displayName||u.email)):"👤 Нэвтрэх / Бүртгүүлэх"}
 function uErr(c){var m={"auth/email-already-in-use":"Энэ дугаар аль хэдийн бүртгэлтэй байна","auth/invalid-email":"Имэйл хаяг буруу байна","auth/invalid-phone-number":"Утасны дугаар буруу байна","auth/missing-phone-number":"Утасны дугаараа оруулна уу","auth/weak-password":"Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой","auth/missing-password":"Нууц үгээ оруулна уу","auth/invalid-credential":"Утасны дугаар эсвэл нууц үг буруу","auth/wrong-password":"Утасны дугаар эсвэл нууц үг буруу","auth/user-not-found":"Утасны дугаар эсвэл нууц үг буруу","auth/invalid-verification-code":"SMS код буруу байна","auth/missing-verification-code":"SMS кодоо оруулна уу","auth/code-expired":"Кодын хугацаа дууссан. Дахин код аваарай","auth/session-expired":"Кодын хугацаа дууссан. Дахин код аваарай","auth/captcha-check-failed":"reCAPTCHA шалгалт амжилтгүй боллоо. Дахин оролдоно уу","auth/quota-exceeded":"SMS илгээх хязгаар хэтэрсэн байна","auth/billing-not-enabled":"Firebase дээр Blaze төлөвлөгөө идэвхжээгүй тул SMS илгээх боломжгүй","auth/too-many-requests":"Хэт олон оролдлого. Түр хүлээгээд дахин оролдоно уу","auth/network-request-failed":"Интернэт холболтоо шалгана уу","auth/operation-not-allowed":"Firebase дээр энэ нэвтрэлтийн төрөл (Phone) идэвхжээгүй байна","auth/unauthorized-domain":"Энэ домэйн Firebase-ийн Authorized domains-д нэмэгдээгүй байна","auth/requires-recent-login":"Дахин оролдоно уу","auth/credential-already-in-use":"Энэ дугаар өөр бүртгэлтэй холбогдсон байна","auth/provider-already-linked":"Энэ бүртгэл аль хэдийн холбогдсон байна"};return m[c]||("Алдаа: "+(c||"тодорхойгүй"))}
 function closeAuth(){var o=$("umo");if(o)o.remove()}
@@ -705,7 +718,7 @@ if(!nm){msg("Нэрээ оруулна уу");return}
 if(!okPh(p)){msg("Утасны дугаараа зөв оруулна уу (8 орон)");return}
 if(!pw||pw.length<6){msg("Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой");return}
 go.disabled=true;window.__reg=1;
-createUserWithEmailAndPassword(au,phEm(p),pw).then(function(c){return updateProfile(c.user,{displayName:nm}).then(function(){return setDoc(doc(db,"users",c.user.uid),{name:nm,phone:"+976"+p,createdAt:serverTimestamp()},{merge:true}).catch(function(x){console.error(x)})}).then(function(){window.__reg=0;closeAuth();if(window.__authCb)window.__authCb(au.currentUser)})}).catch(function(x){window.__reg=0;if(x&&x.code==="auth/email-already-in-use"){openAuth("",{phone:p,msg:"Энэ дугаар бүртгэлтэй байна. Нууц үгээ оруулан нэвтэрнэ үү."});return}msg(uErr(x&&x.code));go.disabled=false})}
+createUserWithEmailAndPassword(au,phEm(p),pw).then(function(c){return claimName(c.user.uid,nm).catch(function(e){if(e.message==="taken")return c.user.delete().then(function(){throw e});console.error(e)}).then(function(){return updateProfile(c.user,{displayName:nm}).then(function(){return setDoc(doc(db,"users",c.user.uid),{name:nm,phone:"+976"+p,createdAt:serverTimestamp()},{merge:true}).catch(function(x){console.error(x)})}).then(function(){window.__reg=0;closeAuth();if(window.__authCb)window.__authCb(au.currentUser)})})}).catch(function(x){window.__reg=0;if(x&&x.message==="taken"){openAuth("reg",{phone:p,msg:"Энэ нэрийг өөр хүн авсан байна. Өөр нэр сонгоно уу."});return}if(x&&x.code==="auth/email-already-in-use"){openAuth("",{phone:p,msg:"Энэ дугаар бүртгэлтэй байна. Нууц үгээ оруулан нэвтэрнэ үү."});return}msg(uErr(x&&x.code));go.disabled=false})}
 go.onclick=function(){if(m2==="login")doLogin();else if(!OTP_ON)regNow();else if(step===1)sendCode();else confirmCode()};
 ip.onkeydown=function(ev){if(ev.key==="Enter")go.onclick()};ic.onkeydown=ip.onkeydown;
 if(m2==="login"){lnk("Шинээр бүртгүүлэх",function(){openAuth("reg")});lnk("Нууц үгээ мартсан",function(){if(OTP_ON)openAuth("forgot");else msg("Нууц үг сэргээхийн тулд ngagamestore69@gmail.com хаягаар холбогдоно уу")});lnk("📧 Имэйлээр нэвтрэх (хуучин бүртгэл)",function(){openAuth("email")})}
@@ -804,6 +817,7 @@ st.appendChild(el("p","🥇 Хожсон: "+(myData.w||0)+" · 🥈 Тэнцсэ
 var r3=el("p","🎯 Өнөөдрийн тулаан: "+us+" / "+l+" (үлдсэн "+Math.max(0,l-us)+")");r3.style.margin="0";st.appendChild(r3)}
 function subMe(){if(meU){meU();meU=null}myData={};var u=window.__user;if(!u){drawPlay();return}
 var ref=doc(db,"users",u.uid);
+if(u.displayName)claimName(u.uid,u.displayName).catch(function(){});
 getDoc(ref).then(function(s){if(!s.exists())return setDoc(ref,{name:u.displayName||"",email:realEm(u),phone:u.phoneNumber||"",score:0,createdAt:serverTimestamp()},{merge:true})}).catch(function(){});
 meU=onSnapshot(ref,function(s){myData=s.exists()?s.data():{};drawPlay();drawMk();drawPr();syncLb()},function(){})}
 /* --- admin: хэрэглэгч бүрт өдрийн эрх --- */
