@@ -168,13 +168,13 @@ input,select,textarea{background:#12142a;border-radius:14px;padding:12px}
 <div id="pgm" style="margin-top:10px;font-size:.9rem"></div>
 <p style="margin:12px 0 0;font-size:.85rem">Lobby тоглолт оноонд нөлөөлөхгүй, өдрийн тулааны эрхээс хасагдахгүй.</p></div>
 <div class="pg" id="pgg" style="display:none"></div>
-<div class="pg" id="pgadm" style="display:none"><h3>🛠 Тоглох эрх олгох (админ)</h3><p>Хэрэглэгч бүрт өдөрт хэдэн тулаан хийхийг тусад нь тохируулна. Үндсэн эрх: 5.</p><input id="pgaq" placeholder="Нэр эсвэл имэйлээр хайх"><div id="pgal"></div></div></div>
+<div class="pg" id="pgadm" style="display:none"><h3>👑 VIP эрх олгох (админ)</h3><p>VIP хэрэглэгч хязгааргүй тоглож, Leaderboard дээр харагдана. Бусад нь өдөрт 5 тулаан.</p><input id="pgaq" placeholder="Нэр эсвэл имэйлээр хайх"><div id="pgal"></div></div></div>
 <div class="sec" id="s-tariff"><h2>💰 Тариф</h2>
 <h3 style="margin:0 0 10px">🤝 Mid man тариф</h3>
 <div class="g" id="tf-mm" style="margin-bottom:18px"></div>
 <h3 style="margin:0 0 10px">🎮 Тоглолтын тариф</h3>
 <div class="g" id="tf-vip" style="margin-bottom:14px"></div>
-<div class="f"><p style="margin-top:0">• Өдөрт <b>5 тулаан</b> үнэгүй (1v1, санамсаргүй өрсөлдөгчтэй).</p><p>• Нэмэлт тулааны эрхийг админ хэрэглэгч бүрт тусад нь олгоно.</p><p style="margin-bottom:0">• Lobby тоглолт хязгааргүй, гэхдээ оноонд нөлөөлөхгүй.</p></div></div>
+<div class="f"><p style="margin-top:0">• Өдөрт <b>5 тулаан</b> үнэгүй (1v1, санамсаргүй өрсөлдөгчтэй).</p><p>• VIP (1 сар, 3 сар, Unlimited) эрхтэй бол тулаан хязгааргүй, Leaderboard дээр харагдана.</p><p style="margin-bottom:0">• Lobby тоглолт хязгааргүй, гэхдээ оноонд нөлөөлөхгүй.</p></div></div>
 <div class="sec" id="s-rank"><h2>🏆 Leaderboard</h2>
 <div class="rkt"><button type="button" class="on" data-r="score">🏆 Оноогоор</button><button type="button" data-r="wins">🥇 Хожлоор</button></div>
 <div id="rkl"></div></div>
@@ -648,7 +648,7 @@ uh=onSnapshot(query(collection(db,"orders"),where("uid","==",u.uid),limit(30)),f
 function drawPr(){var g=$("prf");if(!g)return;g.textContent="";var u=window.__user;if(!u)return;
 function card(t,rows){var d=el("div","","f");d.style.marginBottom="12px";var h=el("h3",t);h.style.marginTop="0";d.appendChild(h);rows.forEach(function(r){var p=el("div");p.style.cssText="display:flex;justify-content:space-between;gap:12px;padding:6px 0";var k=el("span",r[0]);k.style.color="var(--mu)";var v=el("b",String(r[1]));v.style.cssText="text-align:right;overflow-wrap:anywhere";p.appendChild(k);p.appendChild(v);d.appendChild(p)});g.appendChild(d)}
 card(u.displayName||"Тоглогч",[["Утас / имэйл",u.phoneNumber||realEm(u)||(u.email||"").split("@")[0]||"—"]]);
-card("Тоглолт",[["🏆 Оноо",myData.score||0],["🥇 Хожсон",myData.w||0],["🥈 Тэнцсэн",myData.dr||0],["💔 Хожигдсон",myData.l||0],["🎯 Өнөөдрийн тулаан",used()+" / "+lim()]]);
+card("Тоглолт",[["🏆 Оноо",myData.score||0],["🥇 Хожсон",myData.w||0],["🥈 Тэнцсэн",myData.dr||0],["💔 Хожигдсон",myData.l||0],["🎯 Өнөөдрийн тулаан",isVip(myData)?used()+" (хязгааргүй)":used()+" / "+lim()],["👑 Эрх",vipText(myData)]]);
 [["✏️ Нэр өөрчлөх",renameMe],["🛒 Point Market",function(){show("market")}],["📜 Худалдан авалтын түүх",function(){show("history")}],["🚪 Гарах",function(){signOut(au).then(function(){show("diamond")})}]].forEach(function(x){var b=el("button",x[0],"b");b.style.cssText="width:100%;margin-bottom:10px";b.onclick=x[1];g.appendChild(b)})}
 /* ===== Давхцахгүй нэр: names/{нэр} ===== */
 function nKey(n){return "n_"+String(n||"").normalize("NFKC").toLowerCase().replace(/[\s\/]+/g,"").slice(0,30)}
@@ -738,9 +738,9 @@ window.__openAuth=openAuth;
 var rkL=[],rkMode="score",rkU=null,lbKey="";
 function drawRank(){var g=$("rkl");if(!g)return;g.textContent="";
 if(window.__lbErr&&window.__user){var en=el("div","⚠️ Таны оноог leaderboard-д хадгалж чадсангүй ("+window.__lbErr+"). Firebase rules-д leaderboard нэмнэ үү.");en.style.cssText="color:#d6336c;margin-bottom:10px;font-size:.9rem";g.appendChild(en)}
-var L=rkL.filter(function(x){return (x.w||0)+(x.l||0)+(x.dr||0)>0});
+var L=rkL.filter(function(x){return isVip(x)});
 L.sort(function(a,b){var as=a.score||0,bs=b.score||0,aw=a.w||0,bw=b.w||0;return rkMode==="wins"?(bw-aw)||(bs-as):(bs-as)||(bw-aw)});
-if(!L.length){g.appendChild(el("div","Одоогоор leaderboard хоосон байна. Тулаан хийсний дараа энд харагдана."));return}
+if(!L.length){g.appendChild(el("div","Одоогоор VIP тоглогч алга. Leaderboard дээр зөвхөн VIP эрхтэй тоглогчид харагдана."));return}
 var me=window.__user?window.__user.uid:"",wn=rkMode==="wins";
 L.slice(0,50).forEach(function(x,i){var d=el("div","","a rk"+(i<3?" t"+(i+1):"")+(x.id===me?" me":""));
 d.appendChild(el("div",i<3?["🥇","🥈","🥉"][i]:String(i+1),"n"));
@@ -752,8 +752,8 @@ v.appendChild(el("small",wn?"хожил · "+(x.score||0)+" оноо":"оноо 
 [].forEach.call(document.querySelectorAll("#s-rank .rkt button"),function(b){b.onclick=function(){rkMode=b.getAttribute("data-r");[].forEach.call(document.querySelectorAll("#s-rank .rkt button"),function(x){x.classList.toggle("on",x===b)});drawRank()}});
 function subRank(){if(rkU){rkU();rkU=null}rkL=[];if(!au.currentUser){drawRank();return}
 rkU=onSnapshot(query(collection(db,"leaderboard"),orderBy("score","desc"),limit(200)),function(s){rkL=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});drawRank()},function(e){var g=$("rkl");if(g)g.textContent="Leaderboard ачаалж чадсангүй ("+((e&&e.code)||"error")+"). Firebase rules-д leaderboard нэмнэ үү."})}
-function syncLb(){var u=window.__user;if(!u)return;var d=myData||{},rec={name:pName(u),score:d.score||0,w:d.w||0,l:d.l||0,dr:d.dr||0};
-if(!(rec.w||rec.l||rec.dr))return;var k=u.uid+JSON.stringify(rec);if(k===lbKey)return;lbKey=k;
+function syncLb(){var u=window.__user;if(!u)return;var d=myData||{},rec={name:pName(u),score:d.score||0,w:d.w||0,l:d.l||0,dr:d.dr||0,vipUntil:d.vipUntil||0};
+if(!(rec.w||rec.l||rec.dr||rec.vipUntil))return;var k=u.uid+JSON.stringify(rec);if(k===lbKey)return;lbKey=k;
 setDoc(doc(db,"leaderboard",u.uid),rec).then(function(){window.__lbErr="";drawRank()}).catch(function(e){lbKey="";window.__lbErr=(e&&e.code)||"error";console.error("leaderboard write",e);drawRank()})}
 /* ===== Тоглох: 1v1 quiz, оноо, өдрийн эрх ===== */
 var QB=[["Монгол улсын нийслэл аль нь вэ?",["Улаанбаатар","Дархан","Эрдэнэт","Чойбалсан"],0],
@@ -812,7 +812,11 @@ p.then(function(){qaMsg("✅ Устгалаа",true);return loadQ()}).catch(func
 function qaMsg(t,ok){var m=$("qam");m.style.color=ok?"#2b8a3e":"#d6336c";m.textContent=t||""}
 var BASE_LIMIT=5,ROUND=60,KF=32,playing=false,inQ=false,qU=null,qBeat=null,qTim=null,lU=null,lRef=null,gTim=null,wTim=null,mU=null,myData={},allU=[],uaU=null,meU=null;
 function dayKey(){return new Date(Date.now()+8*3600*1000).toISOString().slice(0,10)}
-function lim(){return myData.dailyLimit!=null?Number(myData.dailyLimit):BASE_LIMIT}
+function isVip(d){return Number((d&&d.vipUntil)||0)>Date.now()}
+var VIP_FOREVER=9999999999999;
+function vipText(d){if(!isVip(d))return "VIP биш";if(d.vipUntil>=VIP_FOREVER)return "VIP Unlimited";
+var t=new Date(d.vipUntil+8*3600*1000).toISOString().slice(0,10),n=Math.ceil((d.vipUntil-Date.now())/86400000);return "VIP · "+t+" хүртэл ("+n+" хоног үлдсэн)"}
+function lim(){return isVip(myData)?Infinity:BASE_LIMIT}
 function used(){return myData.pd===dayKey()?(myData.pn||0):0}
 function pName(u){return (u.displayName||(u.email||"").split("@")[0]||"Тоглогч").slice(0,30)}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -835,7 +839,7 @@ if(admin){drawAdmin();return}
 if(!u)return;var l=lim(),us=used();
 st.textContent="";var r1=el("div","🏆 Оноо: "+(myData.score||0));r1.style.cssText="font-size:1.4rem;font-weight:800";st.appendChild(r1);
 st.appendChild(el("p","🥇 Хожсон: "+(myData.w||0)+" · 🥈 Тэнцсэн: "+(myData.dr||0)+" · 💔 Хожигдсон: "+(myData.l||0)));
-var r3=el("p","🎯 Өнөөдрийн тулаан: "+us+" / "+l+" (үлдсэн "+Math.max(0,l-us)+")");r3.style.margin="0";st.appendChild(r3)}
+var r3=el("p",isVip(myData)?"👑 "+vipText(myData)+" · хязгааргүй тулаан":"🎯 Өнөөдрийн тулаан: "+us+" / "+l+" (үлдсэн "+Math.max(0,l-us)+")");r3.style.margin="0";st.appendChild(r3)}
 function subMe(){if(meU){meU();meU=null}myData={};var u=window.__user;if(!u){drawPlay();return}
 var ref=doc(db,"users",u.uid);
 if(u.displayName)claimName(u.uid,u.displayName).catch(function(){});
@@ -849,17 +853,22 @@ g.textContent="";var q=($("pgaq").value||"").trim().toLowerCase(),today=dayKey()
 var L=allU.filter(function(x){return !q||((x.name||"")+" "+(x.phone||"")+" "+(x.email||"")).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return (b.score||0)-(a.score||0)});
 if(!L.length){g.textContent="Хэрэглэгч алга.";return}
 L.forEach(function(x){var d=el("div","","a");d.style.marginBottom="10px";d.appendChild(el("h3",(x.name||"—")));d.appendChild(el("p",x.phone||x.email||""));
-var l=x.dailyLimit!=null?Number(x.dailyLimit):BASE_LIMIT,us=x.pd===today?(x.pn||0):0;
-d.appendChild(el("p","🏆 "+(x.score||0)+" оноо · 🎯 өнөөдөр "+us+" / "+l));
-var row=el("div","");row.style.cssText="display:flex;gap:8px;align-items:center";var i=document.createElement("input");i.type="number";i.min="0";i.max="999";i.value=l;i.style.cssText="flex:1;min-width:0;margin:0";
-var b=el("button","Хадгалах","b");b.onclick=function(){var n=Math.max(0,Math.min(999,Math.floor(Number(i.value))));if(!isFinite(n))return;b.disabled=true;updateDoc(doc(db,"users",x.id),{dailyLimit:n}).then(function(){b.disabled=false;b.textContent="✅";setTimeout(function(){b.textContent="Хадгалах"},1200)}).catch(function(){b.disabled=false;alert("Хадгалж чадсангүй")})};
-row.appendChild(el("span","Өдөрт:"));row.appendChild(i);row.appendChild(b);d.appendChild(row);g.appendChild(d)})}
+d.appendChild(el("p","🏆 "+(x.score||0)+" оноо · 🎯 өнөөдөр "+(x.pd===today?(x.pn||0):0)));
+var st=el("p","👑 "+vipText(x));st.style.fontWeight="700";d.appendChild(st);
+var row=el("div","");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+[["1 сар",1],["3 сар",3],["Unlimited",-1],["Цуцлах",0]].forEach(function(o){if(!o[1]&&!isVip(x))return;var b=el("button",o[0],"b");if(!o[1])b.style.background="#d6336c";
+b.onclick=function(){if(!confirm((x.name||x.phone||"")+": "+(o[1]?"VIP "+o[0]+" олгох уу?":"VIP эрхийг цуцлах уу?")))return;b.disabled=true;setVip(x,o[1])};row.appendChild(b)});
+d.appendChild(row);g.appendChild(d)})}
+/* 1/3 сар: хүчинтэй VIP байвал үлдсэн хугацаан дээр нь нэмнэ */
+function setVip(x,m){var v=0;if(m<0)v=VIP_FOREVER;else if(m>0){var t=new Date(isVip(x)&&x.vipUntil<VIP_FOREVER?x.vipUntil:Date.now());t.setMonth(t.getMonth()+m);v=t.getTime()}
+var batch=[updateDoc(doc(db,"users",x.id),{vipUntil:v}),setDoc(doc(db,"leaderboard",x.id),{name:(x.name||"Тоглогч").slice(0,30),score:x.score||0,w:x.w||0,l:x.l||0,dr:x.dr||0,vipUntil:v},{merge:true})];
+Promise.all(batch).catch(function(e){console.error(e);alert("Хадгалж чадсангүй (Rules шалгана уу)");drawAdmin()})}
 $("pgaq").oninput=function(){drawAdmin()};
 /* --- matchmaking --- */
 function stopQ(){inQ=false;if(botT){clearTimeout(botT);botT=null}if(qU){qU();qU=null}if(qBeat){clearInterval(qBeat);qBeat=null}if(qTim){clearInterval(qTim);qTim=null}}
 function leaveQ(){var u=window.__user;stopQ();if(u)deleteDoc(doc(db,"queue",u.uid)).catch(function(){});gmode(false);pmsg("")}
 function joinQ(){var u=window.__user;if(!u||playing||inQ||lRef)return;
-if(used()>=lim()){pmsg("Өнөөдрийн "+lim()+" тулаан дууссан. Маргааш дахин оролдоно уу, эсвэл админаас нэмэлт эрх авна уу.");return}
+if(used()>=lim()){pmsg("Өнөөдрийн "+lim()+" тулаан дууссан. Маргааш дахин оролдоно уу, эсвэл VIP эрх авна уу.");return}
 pmsg("");var qref=doc(db,"queue",u.uid);
 setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:"",seen:getSeen()}).catch(function(){return setDoc(qref,{uid:u.uid,name:pName(u),score:myData.score||0,status:"waiting",ping:Date.now(),matchId:""})}).then(function(){
 inQ=true;var g=gclear();gmode(true);var h=el("h3","🔎 Өрсөлдөгч хайж байна...");g.appendChild(h);g.appendChild(gbtn("Цуцлах",leaveQ));
